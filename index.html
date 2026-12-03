@@ -294,12 +294,13 @@ window.PCB_CONFIG = {
     </div>
     <div class="pcb-panel" id="ovScatterPanel">
       <h2 class="pcb-h">定位圖：規模與獲利</h2>
-      <p class="pcb-note">比較季度 <b data-draw="ovPeriod" data-source="ttmstats" data-field="period" data-row="0">—</b>，圖上共 <b data-draw="ovCount" data-source="ovcount" data-field="companies" data-row="0">—</b> 家公司（所選範圍共 <span data-draw="ovScope" data-source="ttmstats" data-field="companies" data-row="0">—</span> 家，兩項指標都有資料的才畫出）（單季數字；市值為該季季底市值，本益比與股價營收比用單季淨利、營收乘 4 年化）。每個圓點是一家公司，大小代表市值，顏色代表地區；虛線是所選範圍的中位數。游標移到圓點上可看公司名稱與實際數字，極端值會畫在框線邊上。點一下圓點可看該公司的檔案。</p>
+      <p class="pcb-note">比較季度 <b data-draw="ovPeriod" data-source="ttmstats" data-field="period" data-row="0">—</b>，圖上共 <b data-draw="ovCount" data-source="ovcount" data-field="companies" data-row="0">—</b> 家公司（所選範圍共 <span data-draw="ovScope" data-source="ttmstats" data-field="companies" data-row="0">—</span> 家，兩項指標都有資料的才畫出）（單季數字；市值為該季季底市值，本益比與股價營收比用單季淨利、營收乘 4 年化）。每個圓點是一家公司，大小代表市值，顏色代表地區；虛線是所選範圍的中位數。圖上只標出市值前幾大公司的名稱（用「標示名稱」切換前 10 大、前 20 大或不標示，手機等窄畫面會少標幾家；從公司檔案選定的公司也會標出），名稱離圓點較遠時用細線連到圓點；其他公司把游標移到圓點上可看名稱，每家公司都可以這樣看實際數字。極端值會畫在框線邊上。點一下圓點可看該公司的檔案。</p>
       <div class="pcb-row pcb-noprint">
         <label class="pcb-field">橫軸
           <select class="dash-select pcb-ov" data-param="ox" aria-label="橫軸">
             <option value="rev">單季營收（百萬美元，對數）</option>
             <option value="mcap">市值（百萬美元，對數）</option>
+            <option value="yoy">營收年增率（原幣）</option>
             <option value="gm">毛利率</option>
             <option value="om">營益率</option>
             <option value="nm">淨利率</option>
@@ -320,8 +321,16 @@ window.PCB_CONFIG = {
             <option value="inv">存貨天數</option>
             <option value="pe">本益比 P/E（年化）</option>
             <option value="ps">股價營收比 P/S（年化）</option>
+            <option value="yoy">營收年增率（原幣）</option>
             <option value="rev">單季營收（百萬美元，對數）</option>
             <option value="mcap">市值（百萬美元，對數）</option>
+          </select>
+        </label>
+        <label class="pcb-field">標示名稱
+          <select class="dash-select pcb-ov" data-param="olab" aria-label="圖上標示公司名稱">
+            <option value="10">市值前 10 大</option>
+            <option value="20">市值前 20 大</option>
+            <option value="0">不標示</option>
           </select>
         </label>
       </div>
@@ -535,24 +544,24 @@ window.PCB_CONFIG = {
       <div class="pcb-chart" data-draw="peerChart" data-source="peers" id="peerChart"></div>
     </div>
     <div class="pcb-panel" id="peerTablePanel">
-      <h2 class="pcb-h">同業明細</h2>
-      <p class="pcb-note">不含鵬鼎控股、超穎電子、精成。點一列可看公司檔案。成長率以原幣計算。</p>
+      <h2 class="pcb-h">季度明細</h2>
+      <p class="pcb-note">不含鵬鼎控股、超穎電子、精成。成長率以原幣計算。每一欄的欄名都是排序按鈕：按一下排序（數字由大到小），再按一下反過來；沒按時照上方的排序依據。點一列可看公司檔案。</p>
       <div class="pcb-tablewrap">
         <table class="pcb-table" data-source="peers" data-row-key="company" id="peerTable">
           <thead><tr>
-            <th class="pcb-l" data-field="company">公司</th>
-            <th class="pcb-l" data-field="region">地區</th>
-            <th class="pcb-l" data-field="type">類別</th>
-            <th data-field="rev">營收</th>
-            <th class="pcb-l" data-field="unit">單位</th>
-            <th data-field="revUsd">營收（百萬美元）</th>
-            <th data-field="qoq">季增率</th>
-            <th data-field="yoy">年增率</th>
-            <th data-field="gm">毛利率</th>
-            <th data-field="om">營益率</th>
-            <th data-field="nm">淨利率</th>
-            <th data-field="roe">ROE</th>
-            <th data-field="mcapUsd">季底市值（百萬美元）</th>
+            <th class="pcb-l pcb-sortable" data-field="company" data-sort="company"><button type="button" class="pcb-sortbtn">公司<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-l pcb-sortable" data-field="region" data-sort="region"><button type="button" class="pcb-sortbtn">地區<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-l pcb-sortable" data-field="type" data-sort="type"><button type="button" class="pcb-sortbtn">類別<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="rev" data-sort="rev"><button type="button" class="pcb-sortbtn">營收<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-l pcb-sortable" data-field="unit" data-sort="unit"><button type="button" class="pcb-sortbtn">單位<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="revUsd" data-sort="revUsd"><button type="button" class="pcb-sortbtn">營收（百萬美元）<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="qoq" data-sort="qoq"><button type="button" class="pcb-sortbtn">季增率<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="yoy" data-sort="yoy"><button type="button" class="pcb-sortbtn">年增率<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="gm" data-sort="gm"><button type="button" class="pcb-sortbtn">毛利率<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="om" data-sort="om"><button type="button" class="pcb-sortbtn">營益率<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="nm" data-sort="nm"><button type="button" class="pcb-sortbtn">淨利率<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="roe" data-sort="roe"><button type="button" class="pcb-sortbtn">ROE<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="mcapUsd" data-sort="mcapUsd"><button type="button" class="pcb-sortbtn">季底市值（百萬美元）<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
           </tr></thead>
           <tbody data-draw="peerRows"></tbody>
         </table>
@@ -659,6 +668,7 @@ window.pcb = (() => {
   };
   const OV = {
     rev: { label: '單季營收（百萬美元）', log: true, unit: '' }, mcap: { label: '市值（百萬美元）', log: true, unit: '' },
+    yoy: { label: '營收年增率（原幣）', unit: '%' },
     gm: { label: '毛利率', unit: '%' }, om: { label: '營益率', unit: '%' }, nm: { label: '淨利率', unit: '%' }, roe: { label: 'ROE', unit: '%' },
     rnd: { label: '研發費用率', unit: '%' }, inv: { label: '存貨天數', unit: ' 天' }, pe: { label: 'P/E（年化）', unit: '' }, ps: { label: 'P/S（年化）', unit: '' },
   };
@@ -699,8 +709,8 @@ window.pcb = (() => {
         compare: Array.isArray(p.compare) ? p.compare.filter(Boolean) : [],
         from: p.from ?? '', to: p.to ?? '', ccy: p.ccy === 'usd' ? 'usd' : 'local',
         tm: p.tm in METRICS ? p.tm : 'rev', cmp: p.cmp === 'yoy' ? 'yoy' : 'value',
-        ox: p.ox in OV ? p.ox : 'rev', oy: p.oy in OV ? p.oy : 'om', oend: p.oend ?? '',
-        osort: p.osort ?? 'rev', odir: p.odir === 'asc' ? 'asc' : 'desc', asort: p.asort ?? '', adir: p.adir === 'asc' ? 'asc' : 'desc',
+        ox: p.ox in OV ? p.ox : 'rev', oy: p.oy in OV ? p.oy : 'om', oend: p.oend ?? '', olab: ['10', '20', '0'].includes(String(p.olab)) ? String(p.olab) : '10',
+        osort: p.osort ?? 'rev', odir: p.odir === 'asc' ? 'asc' : 'desc', asort: p.asort ?? '', adir: p.adir === 'asc' ? 'asc' : 'desc', psort: p.psort ?? '', pdir: p.pdir === 'asc' ? 'asc' : 'desc',
         quarter: p.quarter ?? '', metric: pick(p.metric, ['yoy', 'qoq', 'revUsd', 'rev', 'gm', 'om', 'nm', 'roe', 'rnd', 'inv', 'eps', 'mcapUsd'], 'yoy'), all: p.peersAll === true,
         year: p.year ?? '', ametric: pick(p.ametric, ['yoy', 'revUsd', 'rev', 'gm', 'om', 'nm', 'mcapUsd'], 'yoy'), aall: p.annualAll === true,
       };
@@ -1121,7 +1131,7 @@ dash.calc('panel', {
 // ===== 單季比較基準，由各季資料計算 =====
 dash.calc('ttm', {
   title: '所選季度各公司指標',
-  description: '所選季度（預設為資料中最新一季）每家有營收的公司（不含鵬鼎控股）：營收換成百萬美元（季均匯率）；毛利率、營益率、淨利率為當季；市值為當季季底市值（季底匯率）；P/E 為市值除以當季淨利乘 4（淨利為正才算）；P/S 為市值除以當季營收乘 4；ROE（年化）、研發費用率、存貨天數為當季數值。',
+  description: '所選季度（預設為資料中最新一季）每家有營收的公司（不含鵬鼎控股）：營收換成百萬美元（季均匯率）；營收年增率以原幣計算，和去年同季比（去年同季營收要大於 0）；毛利率、營益率、淨利率為當季；市值為當季季底市值（季底匯率）；P/E 為市值除以當季淨利乘 4（淨利為正才算）；P/S 為市值除以當季營收乘 4；ROE（年化）、研發費用率、存貨天數為當季數值。',
   inputs: ['panel'],
   fn: (panel) => {
     const rows = panel || [];
@@ -1131,11 +1141,15 @@ dash.calc('ttm', {
     if (!q) return [];
     const round = (v, d) => (v === null || v === undefined || !Number.isFinite(v) ? null : Math.round(v * 10 ** d) / 10 ** d);
     const excluded = ['鵬鼎控股'];
+    const shift = (x, k) => { let y = Number(x.slice(0, 4)), n = Number(x.slice(5)) - k; while (n < 1) { n += 4; y -= 1; } return y + 'Q' + n; };
+    const q4 = shift(q, 4);
+    const prevRev = new Map(rows.filter((r) => r.quarter === q4 && r.rev !== null).map((r) => [r.company, r.rev]));
     return rows.filter((r) => r.quarter === q && r.rev !== null && !excluded.includes(r.company)).map((r) => {
       const mcap = r.mcapUsd;
       return {
         period: q, company: r.company, code: r.code, type: r.type, region: r.region,
-        rev: round(r.revUsd, 1), gm: r.gm, om: r.om, nm: r.nm, mcap: round(mcap, 1),
+        rev: round(r.revUsd, 1), yoy: prevRev.get(r.company) > 0 ? round((r.rev / prevRev.get(r.company) - 1) * 100, 1) : null,
+        gm: r.gm, om: r.om, nm: r.nm, mcap: round(mcap, 1),
         pe: mcap !== null && r.niUsd > 0 ? round(mcap / (r.niUsd * 4), 1) : null,
         ps: mcap !== null && r.revUsd > 0 ? round(mcap / (r.revUsd * 4), 2) : null,
         roe: r.roe, rnd: r.rnd, inv: r.inv,
@@ -1519,7 +1533,7 @@ dash.calc('annualstats', {
   on('.pcb-tm', 'change', (s) => dash.setParams({ tm: s.value }));
   on('.pcb-ccy', 'change', (s) => dash.setParams({ ccy: s.value }));
   on('.pcb-cmp', 'change', (s) => dash.setParams({ cmp: s.value }));
-  on('.pcb-metric', 'change', (s) => dash.setParams(s.dataset.param === 'ametric' ? { ametric: s.value, asort: '' } : { [s.dataset.param]: s.value }));
+  on('.pcb-metric', 'change', (s) => dash.setParams(s.dataset.param === 'ametric' ? { ametric: s.value, asort: '' } : s.dataset.param === 'metric' ? { metric: s.value, psort: '' } : { [s.dataset.param]: s.value }));
   on('.pcb-showall', 'click', (b) => dash.setParams({ [b.dataset.param]: true }));
   on('.pcb-showtop', 'click', (b) => dash.setParams({ [b.dataset.param]: false }));
   on('.pcb-preset', 'click', (b) => {
@@ -1535,6 +1549,13 @@ dash.calc('annualstats', {
     const cur = P.asort || P.ametric;
     const text = ['company', 'region', 'type', 'unit'].includes(k);
     dash.setParams({ asort: k, adir: cur === k ? (P.adir === 'desc' ? 'asc' : 'desc') : text ? 'asc' : 'desc' });
+  });
+  on('#peerTable th.pcb-sortable', 'click', (th) => {
+    const P = pcb.params();
+    const k = th.dataset.sort;
+    const cur = P.psort || P.metric;
+    const text = ['company', 'region', 'type', 'unit'].includes(k);
+    dash.setParams({ psort: k, pdir: cur === k ? (P.pdir === 'desc' ? 'asc' : 'desc') : text ? 'asc' : 'desc' });
   });
   on('#ovTable th.pcb-sortable', 'click', (th) => {
     const P = pcb.params();
@@ -1569,6 +1590,11 @@ dash.calc('annualstats', {
     document.querySelectorAll('#annualTable th.pcb-sortable').forEach((th) => {
       const k = P.asort || P.ametric;
       if (th.dataset.sort === k) th.setAttribute('aria-sort', P.asort && P.adir === 'asc' ? 'ascending' : 'descending');
+      else th.removeAttribute('aria-sort');
+    });
+    document.querySelectorAll('#peerTable th.pcb-sortable').forEach((th) => {
+      const k = P.psort || P.metric;
+      if (th.dataset.sort === k) th.setAttribute('aria-sort', P.psort && P.pdir === 'asc' ? 'ascending' : 'descending');
       else th.removeAttribute('aria-sort');
     });
     document.querySelectorAll('#kpiCompanies').forEach((e) => { e.hidden = !!P.company; });
@@ -1717,7 +1743,46 @@ dash.draw('ovScatter', (el) => {
     .on('pointerleave', () => { tip.hidden = true; })
     .on('click', (event, r) => pcb.openCompany(r.company));
 
-  // 不在圖上標公司名稱，統一用游標提示看名稱與數字
+  // 標示名稱：只標市值前 N 大（加上選定的公司），規則固定；名稱放在圓點旁不會互相重疊的位置，放不下就往外移並用細線連回圓點
+  const nLab = Math.min(Number(P.olab), Math.max(5, Math.floor(width / 50)));
+  const byCap = rows.slice().sort((a, b) => (pcb.isNum(b.mcap) ? b.mcap : -1) - (pcb.isNum(a.mcap) ? a.mcap : -1));
+  const labeled = byCap.slice(0, nLab);
+  if (P.company && !labeled.some((r) => r.company === P.company)) { const me = rows.find((r) => r.company === P.company); if (me) labeled.push(me); }
+  if (labeled.length) {
+    const mm = pcb.measure(svg);
+    const H = 15, placed = [];
+    const fits = (b) => b.x >= ml + 2 && b.x + b.w <= width - mr - 2 && b.y >= top + 2 && b.y + b.h <= bottom - 2
+      && !placed.some((o) => b.x < o.x + o.w + 2 && b.x + b.w + 2 > o.x && b.y < o.y + o.h + 1 && b.y + b.h + 1 > o.y);
+    const out = [];
+    for (const r of labeled) {
+      const cx = x(r[P.ox]), cy = y(r[P.oy]), rr = rad(r), w = mm.w(r.company);
+      const near = [
+        { x: cx + rr + 3, y: cy - H / 2 }, { x: cx - rr - 3 - w, y: cy - H / 2 },
+        { x: cx - w / 2, y: cy - rr - 2 - H }, { x: cx - w / 2, y: cy + rr + 2 },
+      ];
+      let pick = near.map((p) => ({ ...p, w, h: H })).find(fits), lead = false;
+      for (let d = 8; !pick && d <= 150; d += 8) {
+        for (let k = 0; k < 24 && !pick; k++) {
+          const a = (k / 24) * 2 * Math.PI, px = cx + Math.cos(a) * (rr + d), py = cy + Math.sin(a) * (rr + d);
+          const b = { x: Math.cos(a) >= 0 ? px : px - w, y: py - H / 2, w, h: H };
+          if (fits(b)) { pick = b; lead = true; }
+        }
+      }
+      if (!pick) continue;
+      placed.push(pick);
+      out.push({ r, cx, cy, rr, b: pick, lead });
+    }
+    mm.done();
+    const g = svg.append('g').style('pointer-events', 'none');
+    g.selectAll('line').data(out.filter((o) => o.lead)).join('line')
+      .attr('x1', (o) => { const tx = Math.max(o.b.x, Math.min(o.cx, o.b.x + o.b.w)), ty = o.b.y + o.b.h / 2, a = Math.atan2(ty - o.cy, tx - o.cx); return o.cx + Math.cos(a) * o.rr; })
+      .attr('y1', (o) => { const tx = Math.max(o.b.x, Math.min(o.cx, o.b.x + o.b.w)), ty = o.b.y + o.b.h / 2, a = Math.atan2(ty - o.cy, tx - o.cx); return o.cy + Math.sin(a) * o.rr; })
+      .attr('x2', (o) => Math.max(o.b.x, Math.min(o.cx, o.b.x + o.b.w))).attr('y2', (o) => o.b.y + o.b.h / 2)
+      .style('stroke', 'var(--cds-text-secondary)').style('stroke-width', 0.75);
+    g.selectAll('text').data(out).join('text').attr('class', 'pcb-lbl-strong')
+      .attr('x', (o) => o.b.x).attr('y', (o) => o.b.y + o.b.h / 2).attr('dy', '0.35em').text((o) => o.r.company)
+      .style('paint-order', 'stroke').style('stroke', 'var(--color-panel)').style('stroke-width', 3).style('stroke-linejoin', 'round');
+  }
 });
 
 dash.draw('ovTypes', (el) => {
@@ -2329,9 +2394,10 @@ for (const cfg of rankings) {
   dash.draw(cfg.key + 'Rows', (tbody) => {
     const { d, rows, P } = sortedRows(cfg);
     if (d.status !== 'ok') { tbody.replaceChildren(); return; }
-    // 年度明細：依按下的欄位排序；沒按時照排序依據
-    if (cfg.key === 'annual' && P.asort) {
-      const k = P.asort, dir = P.adir === 'asc' ? 1 : -1;
+    // 季度明細、年度明細：依按下的欄位排序；沒按時照排序依據
+    const sk = cfg.key === 'annual' ? P.asort : P.psort;
+    if (sk) {
+      const k = sk, dir = (cfg.key === 'annual' ? P.adir : P.pdir) === 'asc' ? 1 : -1;
       const text = ['company', 'region', 'type', 'unit'].includes(k);
       rows.sort((a, b) => {
         if (text) return dir * String(a[k] ?? '').localeCompare(String(b[k] ?? ''), 'zh-Hant');
