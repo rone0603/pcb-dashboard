@@ -1,0 +1,2364 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>全球 PCB 上市櫃公司綜合比較</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --font-anthropic-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-anthropic-serif: "Noto Serif TC", "PingFang TC", "Microsoft JhengHei", serif;
+  --color-fg: #1f1e1c; --color-fg-muted: #6b6963; --color-bg: #f7f6f2; --color-panel: #ffffff; --color-border-line: #e3e0d8;
+  --color-ok: #2e7d4f; --color-warn: #b7791f; --color-bad: #c0392b;
+  --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 16px; --cds-font-size-title: 26px; --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 16px; --cds-gap-xl: 24px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 16px; --cds-pad-xl: 24px; --cds-radius: 8px;
+  --cds-chart-muted: #d8d5cc; --cds-chart-status-critical: #c0392b; --cds-chart-grid: #eeece6; --cds-chart-axis: #cbc8bf; --cds-chart-reference: #a29e94;
+  --cds-text-secondary: #6b6963; --cds-surface-popover: #ffffff; --cds-border: #e3e0d8; --cds-shadow-popover: 0 6px 20px rgba(0,0,0,0.14);
+  --series-1: #2f6db5; --series-2: #d9822b; --series-3: #3a9e6f; --series-4: #a650a3; --series-5: #c9a227; --series-6: #4aa3c7; --series-7: #c0504d; --series-8: #7d7a72;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-fg: #ecebe6; --color-fg-muted: #a5a29a; --color-bg: #1b1a18; --color-panel: #24231f; --color-border-line: #3a3833;
+    --color-ok: #5cc28b; --color-warn: #e3b25a; --color-bad: #f0796b;
+    --cds-chart-muted: #4a4842; --cds-chart-status-critical: #f0796b; --cds-chart-grid: #302e2a; --cds-chart-axis: #55534d; --cds-chart-reference: #807d75;
+    --cds-text-secondary: #a5a29a; --cds-surface-popover: #2c2b27; --cds-border: #3a3833; --cds-shadow-popover: 0 6px 20px rgba(0,0,0,0.5);
+    --series-1: #6ea2e6; --series-2: #f0a35c; --series-3: #5cc28b; --series-4: #c983c6; --series-5: #e3c55a; --series-6: #7cc4e0; --series-7: #e8807c; --series-8: #a8a49b;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); line-height: 1.5; }
+#dash-root { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
+button, select { font: inherit; color: inherit; }
+.dash-select { appearance: none; -webkit-appearance: none; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 7px 30px 7px 10px; background-color: var(--color-panel); color: var(--color-fg); font-size: var(--cds-font-size-body);
+  background-image: linear-gradient(45deg, transparent 50%, var(--color-fg-muted) 50%), linear-gradient(135deg, var(--color-fg-muted) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 55%, calc(100% - 10px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
+.dash-select:disabled { opacity: 0.55; }
+.dash-skeleton { color: transparent !important; position: relative; }
+.dash-skeleton > * { visibility: hidden; }
+.dash-skeleton::after { content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: min(100%, 4em); height: 0.8em; border-radius: 4px; background: var(--cds-chart-muted); opacity: 0.6; }
+.pcb-chart.dash-skeleton::after { width: 100%; height: 100%; top: 0; transform: none; opacity: 0.25; }
+#pcb-banner { border: 1px solid var(--color-warn); border-left-width: 4px; background: var(--color-panel); padding: 10px 12px; border-radius: var(--cds-radius); margin-bottom: 16px; font-size: var(--cds-font-size-body); }
+</style>
+<script>
+// ===== 設定 =====
+// 在 Google 試算表選「檔案 → 共用 → 發布到網路」，連結分頁選「整份文件」、格式選「網頁」，按「發布」，
+// 把產生的網址（https://docs.google.com/spreadsheets/d/e/……/pubhtml）貼在 publishedUrl 的引號裡。
+window.PCB_CONFIG = {
+  publishedUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT2Z5wqLaAsfob6p9IkNI4FfWj-hUCz66f8JXCgT19oa3DfEzaybwra8TM-XwKSbYfSm4Ov93qZ7CgZ/pubhtml',
+  gids: {"rev": 1256667791, "gp": 847159262, "op": 1043534970, "ni": 1403608545, "eps": 14596642, "mcap": 1412243529, "roe": 65389400, "rnd": 2079217084, "inv": 490186046, "fx": 1534109326, "fxend": 1728188421, "coverage": 356820743},
+  defaults: {"region": "", "type": "PCB", "company": "", "compare": [], "from": "", "to": "", "ccy": "local", "tm": "rev", "cmp": "value", "ox": "rev", "oy": "om", "osort": "rev", "odir": "desc", "quarter": "", "metric": "yoy", "peersAll": false, "year": "", "ametric": "yoy", "annualAll": false},
+};
+</script>
+<script>
+// 獨立網頁用的小型執行環境：讀取 Google 試算表發布的 CSV，提供頁面腳本使用的 dash 介面
+(() => {
+  const CFG = window.PCB_CONFIG;
+  const loaders = {}, calcs = {}, sources = {}, calcCache = {};
+  const draws = new Map();
+  const dataFns = [];
+  let params = JSON.parse(JSON.stringify(CFG.defaults));
+  let pver = 0, dver = 0, touched = false, scheduled = false;
+
+  const base = (() => {
+    const u = String(CFG.publishedUrl || '').trim();
+    const m = u.match(/^(https:\/\/docs\.google\.com\/spreadsheets\/d\/e\/[^/]+)\//);
+    return m ? m[1] + '/pub' : '';
+  })();
+
+  const parseCSV = (text) => {
+    const out = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"') q = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n') { row.push(cell); out.push(row); row = []; cell = ''; }
+      else if (c !== '\r') cell += c;
+    }
+    if (cell || row.length) { row.push(cell); out.push(row); }
+    return out;
+  };
+
+  const banner = (text) => document.querySelectorAll('#pcb-banner').forEach((b) => { b.hidden = !text; b.textContent = text || ''; });
+
+  const fetchSource = (id) => {
+    if (sources[id]) return;
+    if (!base) { sources[id] = { status: 'error', data: [], message: '尚未設定試算表的發布網址' }; banner('尚未設定資料來源：請在檔案最上方的 publishedUrl 填入 Google 試算表「發布到網路」的網址。'); return; }
+    sources[id] = { status: 'loading', data: [] };
+    const url = `${base}?gid=${CFG.gids[id]}&single=true&output=csv`;
+    fetch(url, { cache: 'no-store' })
+      .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then((text) => {
+        if (/^\s*</.test(text)) throw new Error('回傳的不是 CSV，試算表可能尚未發布到網路');
+        const values = parseCSV(text);
+        const out = loaders[id] ? loaders[id].fn({ answer: { values } }) : values;
+        const rows = Array.isArray(out) ? out : out.rows;
+        sources[id] = { status: 'ok', data: rows, columns: out.columns };
+      })
+      .catch((e) => {
+        sources[id] = { status: 'error', data: [], message: e.message };
+        banner(e.message === 'Failed to fetch' || /NetworkError|Load failed/.test(e.message)
+          ? '連不到 Google 試算表（Failed to fetch）。如果是在 Claude 的檔案預覽裡打開，預覽會擋住對外連線：請下載檔案後用 Chrome 等瀏覽器開啟，或上傳到網站後再看。若仍失敗，請確認試算表已「發布到網路」（整份文件）。'
+          : `有資料讀取失敗（${e.message}）。請確認試算表已「發布到網路」（整份文件），且網址正確。`);
+        console.error(id, e);
+      })
+      .finally(() => { dver++; schedule(); });
+  };
+
+  const data = (id) => {
+    if (calcs[id]) return calcData(id);
+    if (!(id in CFG.gids)) return { status: 'missing', data: [] };
+    fetchSource(id);
+    const s = sources[id];
+    return { status: s.status, data: s.data, message: s.message, columns: s.columns, refreshing: false, truncated: false };
+  };
+
+  const calcData = (id) => {
+    const c = calcs[id];
+    const ins = c.inputs.map((i) => data(i));
+    if (ins.some((x) => x.status === 'error')) return { status: 'error', data: null };
+    if (ins.some((x) => x.status !== 'ok')) return { status: 'loading', data: null };
+    const depParams = c.inputs.some((i) => calcCache[i] && calcCache[i].usesParams);
+    const hit = calcCache[id];
+    if (hit && hit.dver === dver && hit.depParams === depParams && (!hit.usesParams || hit.pver === pver)) return hit.result;
+    const saved = touched; touched = false;
+    let result;
+    try { result = { status: 'ok', data: c.fn(...ins.map((x) => x.data)) }; }
+    catch (e) { console.error(id, e); result = { status: 'error', data: null, message: e.message }; }
+    const own = touched; touched = saved || own;
+    calcCache[id] = { result, dver, pver, depParams, usesParams: own || depParams };
+    return result;
+  };
+
+  const render = () => {
+    scheduled = false;
+    for (const fn of dataFns) { try { fn(); } catch (e) { console.error(e); } }
+    for (const [name, fns] of draws) {
+      document.querySelectorAll(`[data-draw="${name}"]`).forEach((el) => {
+        if (el.closest('[hidden]')) return;
+        for (const fn of fns) { try { fn(el); } catch (e) { console.error(name, e); } }
+      });
+    }
+  };
+  const schedule = () => { if (!scheduled) { scheduled = true; requestAnimationFrame(render); } };
+
+  window.dash = {
+    colors: ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)', 'var(--series-5)', 'var(--series-6)', 'var(--series-7)', 'var(--series-8)'],
+    loader: (id, o) => { loaders[id] = o; },
+    calc: (id, o) => { calcs[id] = o; },
+    data,
+    draw: (name, fn) => { if (!draws.has(name)) draws.set(name, []); draws.get(name).push(fn); schedule(); },
+    onData: (fn) => { dataFns.push(fn); schedule(); },
+    params: () => { touched = true; return { ...params }; },
+    setParams: (obj) => {
+      for (const [k, v] of Object.entries(obj)) { if (v === null || v === undefined) delete params[k]; else params[k] = v; }
+      pver++; schedule();
+    },
+    resetParams: () => { params = JSON.parse(JSON.stringify(CFG.defaults)); pver++; schedule(); },
+    setLink: (name) => { try { history.replaceState(null, '', '#' + name); } catch (e) { location.hash = name; } },
+    refresh: () => {},
+  };
+
+  // 分頁切換（hidden 改變）、視窗寬度、深淺色改變時重畫
+  document.addEventListener('DOMContentLoaded', () => {
+    new MutationObserver((ms) => { if (ms.some((m) => m.target.tagName === 'SECTION')) schedule(); })
+      .observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true });
+    let t;
+    new ResizeObserver(() => { clearTimeout(t); t = setTimeout(schedule, 150); }).observe(document.querySelector('#dash-root'));
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', schedule);
+    window.addEventListener('beforeprint', render);
+    schedule();
+  });
+})();
+
+</script>
+</head>
+<body>
+<div id="dash-root">
+<div id="pcb-banner" role="status" hidden></div>
+<style>
+.pcb { display: flex; flex-direction: column; gap: var(--cds-gap-lg); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+.pcb-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.pcb-lede { margin: 0; font-size: var(--cds-font-size-body); line-height: 1.6; max-width: 72ch; }
+.pcb-lede b, .pcb-num { font-variant-numeric: tabular-nums; }
+.pcb-bar { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: flex-end; }
+.pcb-field { display: flex; flex-direction: column; gap: 4px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); min-width: 140px; flex: 1 1 170px; max-width: 280px; }
+.pcb-field .dash-select { width: 100%; }
+.pcb-tabs { display: flex; gap: var(--cds-gap-xs); border-bottom: 1px solid var(--color-border-line); overflow-x: auto; }
+.pcb-tab { appearance: none; border: 0; background: none; color: var(--color-fg-muted); font: inherit; font-size: var(--cds-font-size-body); padding: var(--cds-pad-sm) var(--cds-pad-md); border-bottom: 2px solid transparent; cursor: pointer; margin-bottom: -1px; white-space: nowrap; }
+.pcb-tab[aria-selected="true"] { color: var(--color-fg); border-bottom-color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.pcb-section { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.pcb-row { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: flex-end; }
+.pcb-btn { appearance: none; border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); border-radius: var(--cds-radius); padding: 6px 12px; font: inherit; font-size: var(--cds-font-size-caption); cursor: pointer; }
+.pcb-presets { display: flex; gap: var(--cds-gap-xs); flex-wrap: wrap; }
+.pcb-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--cds-gap-md); }
+.pcb-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pcb-card-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.pcb-card-value { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pcb-card-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.pcb-panel { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-sm); min-width: 0; }
+.pcb-h { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+.pcb-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; }
+.pcb-chart { position: relative; min-height: 300px; width: 100%; }
+.pcb-chart-sm { min-height: 150px; }
+.pcb-chart svg { display: block; width: 100%; overflow: visible; }
+.pcb-chart .tick text, .pcb-chart .pcb-lbl { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.pcb-chart .pcb-lbl-strong { fill: var(--color-fg); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.pcb-chart .domain, .pcb-chart .tick line { stroke: var(--cds-chart-axis); }
+.pcb-chart .pcb-grid line { stroke: var(--cds-chart-grid); }
+.pcb-chart .pcb-grid .domain { display: none; }
+.pcb-chart .pcb-brush .selection { fill: var(--cds-chart-muted); fill-opacity: 0.35; stroke: var(--color-fg-muted); }
+.pcb-chart .pcb-brush .handle { fill: var(--color-fg-muted); fill-opacity: 0.6; }
+.pcb-empty { color: var(--color-fg-muted); font-size: var(--cds-font-size-body); padding: var(--cds-pad-lg) 0; margin: 0; }
+.pcb-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); line-height: 1.5; white-space: nowrap; z-index: 2; font-variant-numeric: tabular-nums; }
+.pcb-tip-h { font-weight: var(--cds-font-weight-medium); }
+.pcb-tip-m { color: var(--cds-text-secondary); }
+.pcb-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: var(--cds-gap-sm); }
+.pcb-key { display: inline-flex; align-items: center; gap: 6px; }
+.pcb-swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.pcb-swatch-line { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.pcb-swatch-dash { width: 14px; height: 0; border-top: 2px dashed var(--color-fg-muted); display: inline-block; }
+.pcb-rangelabel { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: var(--cds-gap-sm); font-variant-numeric: tabular-nums; }
+.pcb-chips { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs); }
+.pcb-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--color-border-line); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: var(--cds-font-size-caption); background: var(--color-bg); }
+.pcb-chip button { appearance: none; border: 0; background: none; color: var(--color-fg-muted); cursor: pointer; font: inherit; padding: 0 6px; }
+.pcb-tablewrap { overflow: auto; max-height: 460px; }
+.pcb-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.pcb-table th { position: sticky; top: 0; background: var(--color-panel); text-align: right; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; z-index: 1; }
+.pcb-table td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.pcb-table th.pcb-l, .pcb-table td.pcb-l { text-align: left; }
+.pcb-table th.pcb-sortable { padding: 4px 4px; }
+.pcb-sortbtn { appearance: none; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg-muted); border-radius: var(--cds-radius); padding: 3px 8px; font: inherit; font-weight: var(--cds-font-weight-medium); cursor: pointer; white-space: nowrap; }
+.pcb-sortbtn:hover { color: var(--color-fg); border-color: var(--color-fg-muted); }
+.pcb-sorticon::after { content: "↕"; opacity: 0.5; }
+.pcb-table th[aria-sort] .pcb-sortbtn { color: var(--color-fg); border-color: var(--color-fg); }
+.pcb-table th[aria-sort="descending"] .pcb-sorticon::after { content: "↓"; opacity: 1; }
+.pcb-table th[aria-sort="ascending"] .pcb-sorticon::after { content: "↑"; opacity: 1; }
+.pcb-table tbody tr.pcb-click { cursor: pointer; }
+.pcb-table tbody tr.pcb-click:hover td { background: var(--color-bg); }
+.pcb-up { color: var(--color-ok); }
+.pcb-down { color: var(--color-bad); }
+.pcb-profile-head { display: flex; flex-direction: column; gap: 2px; }
+.pcb-profile-name { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.pcb-minis { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--cds-gap-md); }
+.pcb-mini { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pcb-mini-h { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cds-gap-sm); }
+.pcb-mini-h h3 { margin: 0; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+.pcb-mini-v { font-variant-numeric: tabular-nums; font-size: var(--cds-font-size-heading); }
+.pcb-foot summary { cursor: pointer; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.pcb-foot p { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: var(--cds-gap-sm) 0 0; line-height: 1.6; max-width: 90ch; }
+@media print {
+  .pcb-tabs, .pcb-noprint { display: none; }
+  .pcb-printbreak { break-before: page; }
+  .pcb-tablewrap { max-height: none; }
+}
+</style>
+
+<div class="pcb" data-read="" lang="zh-TW">
+  <header id="head" style="display:flex;flex-direction:column;gap:var(--cds-gap-sm)">
+    <h1 class="pcb-title">全球 PCB 上市櫃公司綜合比較</h1>
+  </header>
+
+  <div class="pcb-bar" id="filters">
+    <label class="pcb-field">地區別
+      <select class="dash-select" data-draw="regionSel" aria-label="地區別" data-source="ttm"></select>
+    </label>
+    <label class="pcb-field">產業類別
+      <select class="dash-select" data-draw="typeSel" aria-label="產業類別" data-source="ttm"></select>
+    </label>
+  </div>
+
+  <div class="pcb-tabs" role="tablist" id="tabs">
+    <button class="pcb-tab" role="tab" aria-selected="true" data-tab="overview" id="tab-overview">競爭力總覽</button>
+    <button class="pcb-tab" role="tab" aria-selected="false" data-tab="trend" id="tab-trend">歷年走勢</button>
+    <button class="pcb-tab" role="tab" aria-selected="false" data-tab="profile" id="tab-profile">公司檔案</button>
+    <button class="pcb-tab" role="tab" aria-selected="false" data-tab="peers" id="tab-peers">單季比較</button>
+    <button class="pcb-tab" role="tab" aria-selected="false" data-tab="annual" id="tab-annual">年度比較</button>
+  </div>
+
+  <!-- 競爭力總覽 -->
+  <section class="pcb-section" id="overview">
+    <div class="pcb-row pcb-noprint" id="ovQuarterBar">
+      <label class="pcb-field">比較季度
+        <select class="dash-select" data-draw="oendSel" aria-label="比較季度" data-source="panel"></select>
+      </label>
+      <p class="pcb-note">下方的定位圖、各類別獲利中位數、單季總表，以及公司檔案的單季指標與排名，都用這一季的數字。</p>
+    </div>
+    <div class="pcb-panel" id="ovScatterPanel">
+      <h2 class="pcb-h">定位圖：規模與獲利</h2>
+      <p class="pcb-note">比較季度 <b data-draw="ovPeriod" data-source="ttmstats" data-field="period" data-row="0">—</b>，圖上共 <b data-draw="ovCount" data-source="ovcount" data-field="companies" data-row="0">—</b> 家公司（所選範圍共 <span data-draw="ovScope" data-source="ttmstats" data-field="companies" data-row="0">—</span> 家，兩項指標都有資料的才畫出）（單季數字；市值為該季季底市值，本益比與股價營收比用單季淨利、營收乘 4 年化）。每個圓點是一家公司，大小代表市值，顏色代表地區；虛線是所選範圍的中位數。游標移到圓點上可看公司名稱與實際數字，極端值會畫在框線邊上。點一下圓點可看該公司的檔案。</p>
+      <div class="pcb-row pcb-noprint">
+        <label class="pcb-field">橫軸
+          <select class="dash-select pcb-ov" data-param="ox" aria-label="橫軸">
+            <option value="rev">單季營收（百萬美元，對數）</option>
+            <option value="mcap">市值（百萬美元，對數）</option>
+            <option value="gm">毛利率</option>
+            <option value="om">營益率</option>
+            <option value="nm">淨利率</option>
+            <option value="roe">ROE</option>
+            <option value="rnd">研發費用率</option>
+            <option value="inv">存貨天數</option>
+            <option value="pe">本益比 P/E（年化）</option>
+            <option value="ps">股價營收比 P/S（年化）</option>
+          </select>
+        </label>
+        <label class="pcb-field">縱軸
+          <select class="dash-select pcb-ov" data-param="oy" aria-label="縱軸">
+            <option value="om">營益率</option>
+            <option value="gm">毛利率</option>
+            <option value="nm">淨利率</option>
+            <option value="roe">ROE</option>
+            <option value="rnd">研發費用率</option>
+            <option value="inv">存貨天數</option>
+            <option value="pe">本益比 P/E（年化）</option>
+            <option value="ps">股價營收比 P/S（年化）</option>
+            <option value="rev">單季營收（百萬美元，對數）</option>
+            <option value="mcap">市值（百萬美元，對數）</option>
+          </select>
+        </label>
+      </div>
+      <div class="pcb-chart" data-draw="ovScatter" data-source="ttm" id="ovScatter" style="min-height:380px"></div>
+    </div>
+
+    <div class="pcb-panel" id="ovTypesPanel">
+      <h2 class="pcb-h">各類別獲利中位數</h2>
+      <p class="pcb-note">看產業鏈哪一段最賺：每列是一個類別，三個點分別是毛利率、營益率、淨利率的中位數（只依地區篩選，類別篩選選中的列以粗體標示）。</p>
+      <div class="pcb-chart" data-draw="ovTypes" data-source="typemed" id="ovTypes"></div>
+    </div>
+
+    <div class="pcb-panel" id="ovTablePanel">
+      <h2 class="pcb-h">單季總表</h2>
+      <p class="pcb-note">每一欄的欄名都是排序按鈕：按一下排序（數字由大到小），再按一下反過來。點一列可看公司檔案。綠色、紅色分別是所選範圍內前 25%、後 25%（存貨天數越少越好）。數字都是所選季度的單季數字：營收以季均匯率換成美元，市值以季底匯率換算，P/E、P/S 以單季淨利、營收乘 4 年化。</p>
+      <div class="pcb-tablewrap">
+        <table class="pcb-table" data-source="ttm" data-row-key="company" id="ovTable">
+          <thead><tr>
+            <th class="pcb-l pcb-sortable" data-field="company" data-sort="company"><button type="button" class="pcb-sortbtn">公司<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-l pcb-sortable" data-field="region" data-sort="region"><button type="button" class="pcb-sortbtn">地區<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-l pcb-sortable" data-field="type" data-sort="type"><button type="button" class="pcb-sortbtn">類別<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="rev" data-sort="rev"><button type="button" class="pcb-sortbtn">單季營收（百萬美元）<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="gm" data-sort="gm"><button type="button" class="pcb-sortbtn">毛利率<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="om" data-sort="om"><button type="button" class="pcb-sortbtn">營益率<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="nm" data-sort="nm"><button type="button" class="pcb-sortbtn">淨利率<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="mcap" data-sort="mcap"><button type="button" class="pcb-sortbtn">市值（百萬美元）<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="pe" data-sort="pe"><button type="button" class="pcb-sortbtn">P/E<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="ps" data-sort="ps"><button type="button" class="pcb-sortbtn">P/S<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="roe" data-sort="roe"><button type="button" class="pcb-sortbtn">ROE<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="rnd" data-sort="rnd"><button type="button" class="pcb-sortbtn">研發費用率<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="inv" data-sort="inv"><button type="button" class="pcb-sortbtn">存貨天數<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+          </tr></thead>
+          <tbody data-draw="ovRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 歷年走勢 -->
+  <section class="pcb-section pcb-printbreak" id="trend" hidden="">
+    <div class="pcb-row pcb-noprint" id="trendControls">
+      <label class="pcb-field">公司
+        <select class="dash-select" data-draw="companySel" aria-label="公司" data-source="panel"></select>
+      </label>
+      <label class="pcb-field">指標
+        <select class="dash-select pcb-tm" aria-label="指標">
+          <option value="rev">營收</option>
+          <option value="gp">毛利</option>
+          <option value="op">營業利益</option>
+          <option value="ni">稅後淨利</option>
+          <option value="gm">毛利率</option>
+          <option value="om">營益率</option>
+          <option value="nm">淨利率</option>
+          <option value="roe">ROE（年化）</option>
+          <option value="rnd">研發費用率</option>
+          <option value="inv">存貨週轉天數</option>
+          <option value="mcap">季底市值</option>
+          <option value="eps">EPS（單一公司）</option>
+        </select>
+      </label>
+      <label class="pcb-field">幣別
+        <select class="dash-select pcb-ccy" aria-label="幣別">
+          <option value="local">原幣</option>
+          <option value="usd">美元（百萬美元）</option>
+        </select>
+      </label>
+      <div class="pcb-presets" role="group" aria-label="快速選擇期間">
+        <button class="pcb-btn pcb-preset" type="button" data-n="20">近 5 年</button>
+        <button class="pcb-btn pcb-preset" type="button" data-n="40">近 10 年</button>
+        <button class="pcb-btn pcb-preset" type="button" data-n="0">全部</button>
+      </div>
+    </div>
+
+    <div class="pcb-kpis" id="kpis">
+      <div class="pcb-card" id="kpiValue">
+        <span class="pcb-card-label">最新一季</span>
+        <span class="pcb-card-value" data-draw="kpiVal" data-source="trend" data-field="value">—</span>
+        <span class="pcb-card-sub" data-draw="kpiValSub">—</span>
+      </div>
+      <div class="pcb-card" id="kpiQoq">
+        <span class="pcb-card-label">較上季</span>
+        <span class="pcb-card-value" data-draw="kpiQoq" data-source="trend" data-field="qoq">—</span>
+        <span class="pcb-card-sub" data-draw="kpiChgNote">—</span>
+      </div>
+      <div class="pcb-card" id="kpiYoy">
+        <span class="pcb-card-label">較去年同季</span>
+        <span class="pcb-card-value" data-draw="kpiYoy" data-source="trend" data-field="yoy">—</span>
+        <span class="pcb-card-sub" data-draw="kpiChgNote2">—</span>
+      </div>
+      <div class="pcb-card" id="kpiCompanies">
+        <span class="pcb-card-label">納入公司家數</span>
+        <span class="pcb-card-value" data-draw="kpiN" data-source="trend" data-field="companies">—</span>
+        <span class="pcb-card-sub">該季有資料的公司</span>
+      </div>
+    </div>
+
+    <div class="pcb-panel" id="trendPanel">
+      <h2 class="pcb-h" data-draw="trendTitle">—</h2>
+      <p class="pcb-note pcb-noprint">拖曳下方縮圖上的區間或拉動兩側邊緣，可自由調整期間；跨公司比較與公司檔案也跟著同一期間。</p>
+      <div class="pcb-chart" data-draw="trendChart" data-source="trend" id="trendChart"></div>
+    </div>
+
+    <div class="pcb-panel" id="comparePanel">
+      <h2 class="pcb-h">跨公司比較</h2>
+      <p class="pcb-note">比較的是上方所選的指標：金額一律換成百萬美元，比率直接比較。最多加入 5 家公司。</p>
+      <div class="pcb-row pcb-noprint">
+        <label class="pcb-field">顯示
+          <select class="dash-select pcb-cmp" aria-label="比較顯示">
+            <option value="value">數值</option>
+            <option value="yoy">年增率（金額指標）</option>
+          </select>
+        </label>
+        <label class="pcb-field">加入比較公司
+          <select class="dash-select" data-draw="compareAdd" aria-label="加入比較公司" data-source="panel"></select>
+        </label>
+        <div class="pcb-chips" data-draw="compareChips"></div>
+      </div>
+      <div class="pcb-chart" data-draw="compareChart" data-source="comparelines" id="compareChart"></div>
+    </div>
+
+    <div class="pcb-panel" id="trendTablePanel">
+      <h2 class="pcb-h">各季明細</h2>
+      <div class="pcb-tablewrap">
+        <table class="pcb-table" data-source="trend" data-row-key="quarter" id="trendTable">
+          <thead><tr>
+            <th class="pcb-l" data-field="quarter">季度</th>
+            <th data-field="value">數值</th>
+            <th data-field="qoq">較上季</th>
+            <th data-field="yoy">較去年同季</th>
+            <th data-field="companies">家數</th>
+          </tr></thead>
+          <tbody data-draw="trendRows"></tbody>
+        </table>
+      </div>
+      <p class="pcb-note">單位：<span data-draw="tableUnit">—</span>。金額的變動是成長率（只比較兩季都有資料的公司）；比率的變動是百分點；存貨天數的變動是天數。</p>
+    </div>
+  </section>
+
+  <!-- 公司檔案 -->
+  <section class="pcb-section pcb-printbreak" id="profile" hidden="">
+    <div class="pcb-row pcb-noprint">
+      <label class="pcb-field">公司
+        <select class="dash-select" data-draw="profileSel" aria-label="公司檔案的公司" data-source="panel"></select>
+      </label>
+    </div>
+    <div class="pcb-profile-head" id="profHead">
+      <h2 class="pcb-profile-name" data-draw="profName" data-source="profile" data-field="company" data-row="0">—</h2>
+      <p class="pcb-note" data-draw="profMeta">—</p>
+    </div>
+
+    <div class="pcb-panel" id="profTtmPanel">
+      <h2 class="pcb-h">單季指標與同類別排名</h2>
+      <p class="pcb-note">季度 <span data-draw="profPeriod" data-source="profilettm" data-field="period" data-row="0">—</span>（跟著競爭力總覽的比較季度）；排名是在同類別（不分地區）的公司中由高到低。</p>
+      <div class="pcb-kpis" id="profTtm">
+        <div class="pcb-card"><span class="pcb-card-label">單季營收（百萬美元）</span><span class="pcb-card-value" data-draw="pt-rev" data-source="profilettm" data-field="value" data-where="metric=rev">—</span><span class="pcb-card-sub" data-draw="ptr-rev">—</span></div>
+        <div class="pcb-card"><span class="pcb-card-label">毛利率</span><span class="pcb-card-value" data-draw="pt-gm" data-source="profilettm" data-field="value" data-where="metric=gm">—</span><span class="pcb-card-sub" data-draw="ptr-gm">—</span></div>
+        <div class="pcb-card"><span class="pcb-card-label">營益率</span><span class="pcb-card-value" data-draw="pt-om" data-source="profilettm" data-field="value" data-where="metric=om">—</span><span class="pcb-card-sub" data-draw="ptr-om">—</span></div>
+        <div class="pcb-card"><span class="pcb-card-label">淨利率</span><span class="pcb-card-value" data-draw="pt-nm" data-source="profilettm" data-field="value" data-where="metric=nm">—</span><span class="pcb-card-sub" data-draw="ptr-nm">—</span></div>
+        <div class="pcb-card"><span class="pcb-card-label">市值（百萬美元）</span><span class="pcb-card-value" data-draw="pt-mcap" data-source="profilettm" data-field="value" data-where="metric=mcap">—</span><span class="pcb-card-sub" data-draw="ptr-mcap">—</span></div>
+        <div class="pcb-card"><span class="pcb-card-label">本益比 P/E（年化）</span><span class="pcb-card-value" data-draw="pt-pe" data-source="profilettm" data-field="value" data-where="metric=pe">—</span><span class="pcb-card-sub" data-draw="ptr-pe">—</span></div>
+        <div class="pcb-card"><span class="pcb-card-label">ROE</span><span class="pcb-card-value" data-draw="pt-roe" data-source="profilettm" data-field="value" data-where="metric=roe">—</span><span class="pcb-card-sub" data-draw="ptr-roe">—</span></div>
+        <div class="pcb-card"><span class="pcb-card-label">研發費用率</span><span class="pcb-card-value" data-draw="pt-rnd" data-source="profilettm" data-field="value" data-where="metric=rnd">—</span><span class="pcb-card-sub" data-draw="ptr-rnd">—</span></div>
+      </div>
+    </div>
+
+    <div class="pcb-panel" id="profTrendPanel">
+      <h2 class="pcb-h">各季走勢</h2>
+      <p class="pcb-note"><span class="pcb-key"><span class="pcb-swatch-line" style="background:var(--color-fg)"></span>這家公司</span>　<span class="pcb-key"><span class="pcb-swatch-dash"></span>同類別中位數</span>　期間跟著「歷年走勢」的縮圖。</p>
+      <div class="pcb-minis" id="profMinis">
+        <div class="pcb-mini" id="pm-rev"><div class="pcb-mini-h"><h3>營收</h3><span class="pcb-mini-v" data-draw="pmv-rev" data-source="profile" data-field="value">—</span></div><span class="pcb-note" data-draw="pmu-rev">—</span><div class="pcb-chart pcb-chart-sm" data-draw="pmc-rev" data-source="profile"></div></div>
+        <div class="pcb-mini" id="pm-gm"><div class="pcb-mini-h"><h3>毛利率</h3><span class="pcb-mini-v" data-draw="pmv-gm" data-source="profile" data-field="value">—</span></div><span class="pcb-note" data-draw="pmu-gm">—</span><div class="pcb-chart pcb-chart-sm" data-draw="pmc-gm" data-source="profile"></div></div>
+        <div class="pcb-mini" id="pm-om"><div class="pcb-mini-h"><h3>營益率</h3><span class="pcb-mini-v" data-draw="pmv-om" data-source="profile" data-field="value">—</span></div><span class="pcb-note" data-draw="pmu-om">—</span><div class="pcb-chart pcb-chart-sm" data-draw="pmc-om" data-source="profile"></div></div>
+        <div class="pcb-mini" id="pm-nm"><div class="pcb-mini-h"><h3>淨利率</h3><span class="pcb-mini-v" data-draw="pmv-nm" data-source="profile" data-field="value">—</span></div><span class="pcb-note" data-draw="pmu-nm">—</span><div class="pcb-chart pcb-chart-sm" data-draw="pmc-nm" data-source="profile"></div></div>
+        <div class="pcb-mini" id="pm-roe"><div class="pcb-mini-h"><h3>ROE（年化）</h3><span class="pcb-mini-v" data-draw="pmv-roe" data-source="profile" data-field="value">—</span></div><span class="pcb-note" data-draw="pmu-roe">—</span><div class="pcb-chart pcb-chart-sm" data-draw="pmc-roe" data-source="profile"></div></div>
+        <div class="pcb-mini" id="pm-rnd"><div class="pcb-mini-h"><h3>研發費用率</h3><span class="pcb-mini-v" data-draw="pmv-rnd" data-source="profile" data-field="value">—</span></div><span class="pcb-note" data-draw="pmu-rnd">—</span><div class="pcb-chart pcb-chart-sm" data-draw="pmc-rnd" data-source="profile"></div></div>
+        <div class="pcb-mini" id="pm-inv"><div class="pcb-mini-h"><h3>存貨週轉天數</h3><span class="pcb-mini-v" data-draw="pmv-inv" data-source="profile" data-field="value">—</span></div><span class="pcb-note" data-draw="pmu-inv">—</span><div class="pcb-chart pcb-chart-sm" data-draw="pmc-inv" data-source="profile"></div></div>
+        <div class="pcb-mini" id="pm-eps"><div class="pcb-mini-h"><h3>EPS</h3><span class="pcb-mini-v" data-draw="pmv-eps" data-source="profile" data-field="value">—</span></div><span class="pcb-note" data-draw="pmu-eps">—</span><div class="pcb-chart pcb-chart-sm" data-draw="pmc-eps" data-source="profile"></div></div>
+        <div class="pcb-mini" id="pm-mcap"><div class="pcb-mini-h"><h3>季底市值</h3><span class="pcb-mini-v" data-draw="pmv-mcap" data-source="profile" data-field="value">—</span></div><span class="pcb-note" data-draw="pmu-mcap">—</span><div class="pcb-chart pcb-chart-sm" data-draw="pmc-mcap" data-source="profile"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 單季比較 -->
+  <section class="pcb-section pcb-printbreak" id="peers" hidden="">
+    <div class="pcb-row pcb-noprint">
+      <label class="pcb-field">季度
+        <select class="dash-select" data-draw="quarterSel" aria-label="季度" data-source="panel"></select>
+      </label>
+      <label class="pcb-field">排序依據
+        <select class="dash-select pcb-metric" data-param="metric" aria-label="排序依據">
+          <option value="yoy">營收年增率</option>
+          <option value="qoq">營收季增率</option>
+          <option value="revUsd">營收（百萬美元）</option>
+          <option value="rev">營收（原幣）</option>
+          <option value="gm">毛利率</option>
+          <option value="om">營益率</option>
+          <option value="nm">淨利率</option>
+          <option value="roe">ROE（年化）</option>
+          <option value="rnd">研發費用率</option>
+          <option value="inv">存貨週轉天數</option>
+          <option value="eps">EPS（原幣）</option>
+          <option value="mcapUsd">季底市值（百萬美元）</option>
+        </select>
+      </label>
+      <button class="pcb-btn pcb-showall" data-param="peersAll" type="button">顯示全部公司</button>
+      <button class="pcb-btn pcb-showtop" data-param="peersAll" type="button" hidden="">只看前 20 名</button>
+    </div>
+    <p class="pcb-lede" id="peerLede"><span data-draw="peerQ" data-source="peerstats" data-field="period" data-row="0">—</span> 共 <b data-draw="peerN" data-source="peerstats" data-field="companies" data-row="0">—</b> 家公司，營收年增率中位數 <b data-draw="peerMed" data-source="peerstats" data-field="medianYoy" data-row="0">—</b>，其中 <b data-draw="peerUp" data-source="peerstats" data-field="growing" data-row="0">—</b> 家較去年同季成長；營益率中位數 <b data-draw="peerOm" data-source="peerstats" data-field="medianOm" data-row="0">—</b>。</p>
+    <div class="pcb-panel" id="peerPanel">
+      <h2 class="pcb-h" data-draw="peerChartTitle">—</h2>
+      <div class="pcb-chart" data-draw="peerChart" data-source="peers" id="peerChart"></div>
+    </div>
+    <div class="pcb-panel" id="peerTablePanel">
+      <h2 class="pcb-h">同業明細</h2>
+      <p class="pcb-note">不含鵬鼎控股、超穎電子、精成。點一列可看公司檔案。成長率以原幣計算。</p>
+      <div class="pcb-tablewrap">
+        <table class="pcb-table" data-source="peers" data-row-key="company" id="peerTable">
+          <thead><tr>
+            <th class="pcb-l" data-field="company">公司</th>
+            <th class="pcb-l" data-field="region">地區</th>
+            <th class="pcb-l" data-field="type">類別</th>
+            <th data-field="rev">營收</th>
+            <th class="pcb-l" data-field="unit">單位</th>
+            <th data-field="revUsd">營收（百萬美元）</th>
+            <th data-field="qoq">季增率</th>
+            <th data-field="yoy">年增率</th>
+            <th data-field="gm">毛利率</th>
+            <th data-field="om">營益率</th>
+            <th data-field="nm">淨利率</th>
+            <th data-field="roe">ROE</th>
+            <th data-field="mcapUsd">季底市值（百萬美元）</th>
+          </tr></thead>
+          <tbody data-draw="peerRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 年度比較 -->
+  <section class="pcb-section pcb-printbreak" id="annual" hidden="">
+    <div class="pcb-row pcb-noprint">
+      <label class="pcb-field">比較期間
+        <select class="dash-select" data-draw="yearSel" aria-label="比較期間" data-source="panel"></select>
+      </label>
+      <label class="pcb-field">排序依據
+        <select class="dash-select pcb-metric" data-param="ametric" aria-label="排序依據">
+          <option value="yoy">營收年增率</option>
+          <option value="revUsd">營收（百萬美元）</option>
+          <option value="rev">營收（原幣）</option>
+          <option value="gm">毛利率</option>
+          <option value="om">營益率</option>
+          <option value="nm">淨利率</option>
+          <option value="mcapUsd">期末季底市值（百萬美元）</option>
+        </select>
+      </label>
+      <button class="pcb-btn pcb-showall" data-param="annualAll" type="button">顯示全部公司</button>
+      <button class="pcb-btn pcb-showtop" data-param="annualAll" type="button" hidden="">只看前 20 名</button>
+    </div>
+    <p class="pcb-lede" id="annualLede"><span data-draw="annualY" data-source="annualstats" data-field="period" data-row="0">—</span> 營收合計，共 <b data-draw="annualN" data-source="annualstats" data-field="companies" data-row="0">—</b> 家公司，年增率中位數 <b data-draw="annualMed" data-source="annualstats" data-field="medianYoy" data-row="0">—</b>，其中 <b data-draw="annualUp" data-source="annualstats" data-field="growing" data-row="0">—</b> 家較前一期成長；營益率中位數 <b data-draw="annualOm" data-source="annualstats" data-field="medianOm" data-row="0">—</b>。</p>
+    <div class="pcb-panel" id="annualPanel">
+      <h2 class="pcb-h" data-draw="annualChartTitle">—</h2>
+      <div class="pcb-chart" data-draw="annualChart" data-source="annual" id="annualChart"></div>
+    </div>
+    <div class="pcb-panel" id="annualTablePanel">
+      <h2 class="pcb-h">年度明細</h2>
+      <p class="pcb-note">只列出期間內四季都有營收的公司；年增率以原幣計算，毛利率等為四季合計後相除。每一欄的欄名都是排序按鈕：按一下排序（數字由大到小），再按一下反過來；沒按時照上方的排序依據。點一列可看公司檔案。</p>
+      <div class="pcb-tablewrap">
+        <table class="pcb-table" data-source="annual" data-row-key="company" id="annualTable">
+          <thead><tr>
+            <th class="pcb-l pcb-sortable" data-field="company" data-sort="company"><button type="button" class="pcb-sortbtn">公司<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-l pcb-sortable" data-field="region" data-sort="region"><button type="button" class="pcb-sortbtn">地區<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-l pcb-sortable" data-field="type" data-sort="type"><button type="button" class="pcb-sortbtn">類別<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="rev" data-sort="rev"><button type="button" class="pcb-sortbtn">營收合計<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-l pcb-sortable" data-field="unit" data-sort="unit"><button type="button" class="pcb-sortbtn">單位<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="revUsd" data-sort="revUsd"><button type="button" class="pcb-sortbtn">營收合計（百萬美元）<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="yoy" data-sort="yoy"><button type="button" class="pcb-sortbtn">年增率<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="gm" data-sort="gm"><button type="button" class="pcb-sortbtn">毛利率<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="om" data-sort="om"><button type="button" class="pcb-sortbtn">營益率<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="nm" data-sort="nm"><button type="button" class="pcb-sortbtn">淨利率<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+            <th class="pcb-sortable" data-field="mcapUsd" data-sort="mcapUsd"><button type="button" class="pcb-sortbtn">期末季底市值（百萬美元）<span class="pcb-sorticon" aria-hidden="true"></span></button></th>
+          </tr></thead>
+          <tbody data-draw="annualRows"></tbody>
+        </table>
+      </div>
+      <details class="pcb-foot" id="annualMethod">
+        <summary>年度比較怎麼計算（把四個單季加起來）</summary>
+        <p><b>期間：</b>選年度時用那一年的 Q1 到 Q4（預設是最近一個四季齊全的年度）；選「最新四季加總」時，用資料中最新一季往回數四季。</p>
+        <p><b>哪些公司列入：</b>四季都有營收的公司才列入，少任何一季就不列；上方的地區、類別篩選也適用。</p>
+        <p><b>營收合計（原幣）：</b>四季營收直接相加，單位照各公司原本的幣別。</p>
+        <p><b>營收合計（百萬美元）：</b>每一季先用該季的季均匯率換成美元，再把四季相加。</p>
+        <p><b>年增率：</b>這四季合計除以前一期四季合計再減 1，以原幣計算，不含匯率影響。前一期是往前推一年的同樣四季（例如 2025 年對 2024 年 Q1 到 Q4）；前一期四季不齊全時留白。</p>
+        <p><b>毛利率、營益率、淨利率：</b>四季的毛利、營業利益、稅後淨利各自加總後，除以四季營收合計，不是四季比率的平均，所以營收大的季度影響較大；該項目四季都有資料才計算。</p>
+        <p><b>期末季底市值：</b>期間最後一季的季底市值，用該季季底匯率換成美元；市值是時間點的數字，不相加。</p>
+        <p><b>上方摘要句：</b>年增率中位數是所有列入公司年增率的中位數，成長家數是年增率大於 0 的公司數，營益率中位數是所有列入公司營益率的中位數。</p>
+      </details>
+    </div>
+  </section>
+
+  <details class="pcb-foot" id="notes">
+    <summary>資料與計算說明</summary>
+    <p>資料來自 Google 試算表「全球上市PCB綜合比較」：各指標分頁為各公司每季數值（營收、毛利、營業利益、稅後淨利為原幣金額，EPS 為原幣元，季底市值為原幣百萬元，ROE 為年化百分比）。競爭力總覽與公司檔案的單季指標都由這些各季資料自行計算，不使用試算表裡已算好的競爭力總覽分頁，也因此沒有資本支出比。</p>
+    <p>美元換算：損益用「匯率換算」分頁的季均匯率，市值用「季底匯率」分頁的季底匯率（每 1 美元兌當地貨幣）。選「全部地區」時金額一律以美元加總。</p>
+    <p>整體趨勢：金額為所選範圍內公司加總，季增、年增只比較兩季都有資料的公司；毛利率、營益率、淨利率為加總後相除，變動以百分點計；ROE、研發費用率、存貨天數為各公司中位數。PCB製造包含硬板、載板與軟板；PCB原物料包含 CCL、FCCL、銅箔、玻纖與原物料相關。</p>
+    <p>競爭力總覽（含公司檔案的同類別排名）不含鵬鼎控股；單季比較與年度比較不含鵬鼎控股、超穎電子、精成。</p>
+    <div class="pcb-tablewrap">
+      <table class="pcb-table" data-source="coverage" data-row-key="region" id="coverageTable">
+        <thead><tr>
+          <th class="pcb-l" data-field="region">地區別</th>
+          <th data-field="companies">公司數</th>
+          <th data-field="gp">毛利（筆）</th>
+          <th data-field="op">營業利益（筆）</th>
+          <th data-field="ni">稅後淨利（筆）</th>
+          <th data-field="eps">EPS（筆）</th>
+          <th data-field="mcap">季底市值（筆）</th>
+          <th class="pcb-l" data-field="source">主要資料來源</th>
+        </tr></thead>
+        <tbody data-draw="coverageRows"></tbody>
+      </table>
+    </div>
+  </details>
+</div>
+
+<script>
+window.pcb = (() => {
+  const fmtInt = d3.format(',');
+  const f1 = d3.format(',.1f');
+  const f2 = d3.format(',.2f');
+  const REGION_ORDER = ['台灣', '中國大陸', '日本', '韓國', '美國', '奧地利'];
+  const TYPE_ORDER = ['硬板', '載板', '軟板', 'CCL', 'FCCL', '銅箔', '玻纖', '原物料相關', '化工集團', '製造集團', '設備'];
+  const GROUPS = { PCB: ['硬板', '載板', '軟板'], MAT: ['CCL', 'FCCL', '銅箔', '玻纖', '原物料相關'] };
+  const METRICS = {
+    rev: { label: '營收', kind: 'sum' }, gp: { label: '毛利', kind: 'sum' }, op: { label: '營業利益', kind: 'sum' }, ni: { label: '稅後淨利', kind: 'sum' }, mcap: { label: '季底市值', kind: 'sum' },
+    gm: { label: '毛利率', kind: 'ratio' }, om: { label: '營益率', kind: 'ratio' }, nm: { label: '淨利率', kind: 'ratio' },
+    roe: { label: 'ROE（年化）', kind: 'med' }, rnd: { label: '研發費用率', kind: 'med' }, inv: { label: '存貨週轉天數', kind: 'med' }, eps: { label: 'EPS', kind: 'one' },
+  };
+  const OV = {
+    rev: { label: '單季營收（百萬美元）', log: true, unit: '' }, mcap: { label: '市值（百萬美元）', log: true, unit: '' },
+    gm: { label: '毛利率', unit: '%' }, om: { label: '營益率', unit: '%' }, nm: { label: '淨利率', unit: '%' }, roe: { label: 'ROE', unit: '%' },
+    rnd: { label: '研發費用率', unit: '%' }, inv: { label: '存貨天數', unit: ' 天' }, pe: { label: 'P/E（年化）', unit: '' }, ps: { label: 'P/S（年化）', unit: '' },
+  };
+  const sortBy = (order) => (a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99);
+  const isNum = (v) => v !== null && v !== undefined && !Number.isNaN(v);
+  const pcb = {
+    REGION_ORDER, TYPE_ORDER, METRICS, OV, sortBy, isNum,
+    num: (v) => (isNum(v) ? fmtInt(v) : '—'),
+    f1: (v) => (isNum(v) ? f1(v) : '—'),
+    f2: (v) => (isNum(v) ? f2(v) : '—'),
+    short: (v) => d3.format('.3~s')(v).replace('G', 'B'),
+    pct: (v) => (isNum(v) ? (v > 0 ? '+' : '') + d3.format('.1f')(v) + '%' : '—'),
+    pctu: (v) => (isNum(v) ? d3.format('.1f')(v) + '%' : '—'),
+    days: (v) => (isNum(v) ? d3.format(',.1f')(v) + ' 天' : '—'),
+    // 依單位格式化一個數值
+    val: (v, unit) => {
+      if (!isNum(v)) return '—';
+      if (unit === '%') return d3.format('.1f')(v) + '%';
+      if (unit === '天') return d3.format(',.1f')(v) + ' 天';
+      if (unit === '百萬美元') return f1(v);
+      if (unit && unit.startsWith('元')) return f2(v);
+      return fmtInt(v);
+    },
+    // 變動：成長率、百分點或天數
+    chg: (v, kind) => {
+      if (!isNum(v)) return '—';
+      const s = v > 0 ? '+' : '';
+      if (kind === 'pp') return s + d3.format('.1f')(v) + ' 個百分點';
+      if (kind === 'd') return s + d3.format('.1f')(v) + ' 天';
+      return s + d3.format('.1f')(v) + '%';
+    },
+    tone: (el, v, reverse) => { const g = reverse ? v < 0 : v > 0, b = reverse ? v > 0 : v < 0; el.classList.toggle('pcb-up', isNum(v) && g); el.classList.toggle('pcb-down', isNum(v) && b); },
+    params: () => {
+      const p = dash.params();
+      const pick = (v, list, d) => (list.includes(v) ? v : d);
+      return {
+        region: p.region ?? '', type: p.type ?? 'PCB', company: p.company ?? '',
+        compare: Array.isArray(p.compare) ? p.compare.filter(Boolean) : [],
+        from: p.from ?? '', to: p.to ?? '', ccy: p.ccy === 'usd' ? 'usd' : 'local',
+        tm: p.tm in METRICS ? p.tm : 'rev', cmp: p.cmp === 'yoy' ? 'yoy' : 'value',
+        ox: p.ox in OV ? p.ox : 'rev', oy: p.oy in OV ? p.oy : 'om', oend: p.oend ?? '',
+        osort: p.osort ?? 'rev', odir: p.odir === 'asc' ? 'asc' : 'desc', asort: p.asort ?? '', adir: p.adir === 'asc' ? 'asc' : 'desc',
+        quarter: p.quarter ?? '', metric: pick(p.metric, ['yoy', 'qoq', 'revUsd', 'rev', 'gm', 'om', 'nm', 'roe', 'rnd', 'inv', 'eps', 'mcapUsd'], 'yoy'), all: p.peersAll === true,
+        year: p.year ?? '', ametric: pick(p.ametric, ['yoy', 'revUsd', 'rev', 'gm', 'om', 'nm', 'mcapUsd'], 'yoy'), aall: p.annualAll === true,
+      };
+    },
+    typeLabel: (t) => (t === '' ? '全部類別' : t === 'PCB' ? 'PCB製造（硬板＋載板＋軟板）' : t === 'MAT' ? 'PCB原物料' : t === '設備' ? 'PCB設備' : t),
+    typeName: (t) => (t === '設備' ? 'PCB設備' : t),
+    typeOk: (type, t) => type === '' || (GROUPS[type] ? GROUPS[type].includes(t) : t === type),
+    inScope: (P, r) => (P.region === '' || r.region === P.region) && pcb.typeOk(P.type, r.type),
+    shift: (q, k) => { let y = Number(q.slice(0, 4)), n = Number(q.slice(5)) - k; while (n < 1) { n += 4; y -= 1; } return y + 'Q' + n; },
+    quarters: (() => { const cache = new WeakMap(); return (rows) => { if (!cache.has(rows)) cache.set(rows, [...new Set(rows.map((r) => r.quarter))].sort()); return cache.get(rows); }; })(),
+    span: (all, P) => {
+      let i0 = all.indexOf(P.from), i1 = all.indexOf(P.to);
+      if (i0 < 0 || i1 < 0 || i0 > i1) { i1 = all.length - 1; i0 = Math.max(0, all.length - 40); }
+      return [i0, i1];
+    },
+    regionColor: (region) => { const i = REGION_ORDER.indexOf(region); return dash.colors[(i < 0 ? REGION_ORDER.length : i) % dash.colors.length]; },
+    message: (el, text) => { const p = document.createElement('p'); p.className = 'pcb-empty'; p.textContent = text; el.replaceChildren(p); },
+    skeleton: (el, status) => el.classList.toggle('dash-skeleton', status === 'loading'),
+    tip: (el) => { const t = document.createElement('div'); t.className = 'pcb-tip'; t.hidden = true; el.appendChild(t); return t; },
+    showTip: (el, tip, head, lines, event) => {
+      const h = document.createElement('div'); h.className = 'pcb-tip-h'; h.textContent = head;
+      tip.replaceChildren(h, ...lines.map(([label, value, color]) => {
+        const d = document.createElement('div');
+        if (color) { const s = document.createElement('span'); s.className = 'pcb-swatch'; s.style.background = color; s.style.marginRight = '6px'; d.appendChild(s); }
+        const m = document.createElement('span'); m.className = 'pcb-tip-m'; m.textContent = label + '　';
+        const v = document.createElement('span'); v.textContent = value;
+        d.append(m, v); return d;
+      }));
+      tip.hidden = false;
+      const [x, y] = d3.pointer(event, el);
+      const w = tip.offsetWidth, hh = tip.offsetHeight;
+      let left = x + 12; if (left + w > el.clientWidth) left = Math.max(0, x - w - 12);
+      tip.style.left = left + 'px'; tip.style.top = Math.max(0, y - hh - 8) + 'px';
+    },
+    key: (color, text, line) => { const k = document.createElement('span'); k.className = 'pcb-key'; const s = document.createElement('span'); s.className = line ? 'pcb-swatch-line' : 'pcb-swatch'; s.style.background = color; k.append(s, document.createTextNode(text)); return k; },
+    measure: (svg) => { const t = svg.append('text').attr('class', 'pcb-lbl'); return { w: (s) => { t.text(s); return t.node().getComputedTextLength(); }, done: () => t.remove() }; },
+    yearTicks: (qs, width) => {
+      const years = qs.filter((q) => q.endsWith('Q1'));
+      const step = Math.max(1, Math.ceil((years.length * 44) / Math.max(width, 1)));
+      return years.filter((q, i) => (years.length - 1 - i) % step === 0);
+    },
+    axisTicks: (qs, width) => {
+      if (qs.length <= 12) { const step = Math.max(1, Math.ceil((qs.length * 56) / Math.max(width, 1))); return { values: qs.filter((q, i) => (qs.length - 1 - i) % step === 0), fmt: (q) => q }; }
+      return { values: pcb.yearTicks(qs, width), fmt: (q) => q.slice(0, 4) };
+    },
+    fill: (tbody, rows, cells, onClick) => {
+      tbody.replaceChildren(...rows.map((r) => {
+        const tr = document.createElement('tr');
+        if (onClick) { tr.className = 'pcb-click'; tr.addEventListener('click', () => onClick(r)); }
+        for (const [text, left, toneV, style] of cells(r)) {
+          const td = document.createElement('td'); td.textContent = text;
+          if (left) td.className = 'pcb-l';
+          if (isNum(toneV)) pcb.tone(td, toneV);
+          if (style) td.style.background = style;
+          tr.appendChild(td);
+        }
+        return tr;
+      }));
+    },
+    openCompany: (company) => { dash.setParams({ company }); window.pcbShowTab('profile', true); },
+  };
+  return pcb;
+})();
+</script>
+<script>
+// ===== 讀取試算表 =====
+dash.loader('rev', {
+  description: '「全球」分頁的寬表（每欄一家公司、每列一季）轉成一列一筆：季度、公司、代號、類別、地區、單位、數值。數值去掉千分位；空白或不是數字的格子略過。',
+  fn: ({ answer }) => {
+    let a = answer;
+    if (typeof a === 'string') a = JSON.parse(a);
+    if (a && Array.isArray(a.content) && a.content[0] && typeof a.content[0].text === 'string') a = JSON.parse(a.content[0].text);
+    const values = a && a.values;
+    if (!Array.isArray(values)) throw new Error('試算表沒有回傳任何儲存格');
+    const label = (k) => values.find((r) => String((r || [])[0] || '').trim() === k) || [];
+    const codes = label('代號'), names = label('公司'), types = label('類型'), regions = label('地區別'), units = label('單位');
+    const cell = (row, j) => String((row || [])[j] ?? '').trim();
+    const rows = [];
+    for (const r of values) {
+      const quarter = cell(r, 0);
+      if (!/^\d{4}Q[1-4]$/.test(quarter)) continue;
+      for (let j = 1; j < names.length; j++) {
+        const company = cell(names, j);
+        const s = cell(r, j).replace(/,/g, '');
+        if (!company || !/^-?\d+(\.\d+)?$/.test(s)) continue;
+        rows.push({ quarter, company, code: cell(codes, j).replace(/,/g, ''), type: cell(types, j), region: cell(regions, j), unit: cell(units, j), value: Number(s) });
+      }
+    }
+    return { columns: ['quarter', 'company', 'code', 'type', 'region', 'unit', 'value'], rows };
+  },
+});
+
+dash.loader('gp', {
+  description: '「毛利」分頁的寬表（每欄一家公司、每列一季）轉成一列一筆：季度、公司、代號、類別、地區、單位、數值。數值去掉千分位；空白或不是數字的格子略過。',
+  fn: ({ answer }) => {
+    let a = answer;
+    if (typeof a === 'string') a = JSON.parse(a);
+    if (a && Array.isArray(a.content) && a.content[0] && typeof a.content[0].text === 'string') a = JSON.parse(a.content[0].text);
+    const values = a && a.values;
+    if (!Array.isArray(values)) throw new Error('試算表沒有回傳任何儲存格');
+    const label = (k) => values.find((r) => String((r || [])[0] || '').trim() === k) || [];
+    const codes = label('代號'), names = label('公司'), types = label('類型'), regions = label('地區別'), units = label('單位');
+    const cell = (row, j) => String((row || [])[j] ?? '').trim();
+    const rows = [];
+    for (const r of values) {
+      const quarter = cell(r, 0);
+      if (!/^\d{4}Q[1-4]$/.test(quarter)) continue;
+      for (let j = 1; j < names.length; j++) {
+        const company = cell(names, j);
+        const s = cell(r, j).replace(/,/g, '');
+        if (!company || !/^-?\d+(\.\d+)?$/.test(s)) continue;
+        rows.push({ quarter, company, code: cell(codes, j).replace(/,/g, ''), type: cell(types, j), region: cell(regions, j), unit: cell(units, j), value: Number(s) });
+      }
+    }
+    return { columns: ['quarter', 'company', 'code', 'type', 'region', 'unit', 'value'], rows };
+  },
+});
+
+dash.loader('op', {
+  description: '「營業利益」分頁的寬表（每欄一家公司、每列一季）轉成一列一筆：季度、公司、代號、類別、地區、單位、數值。數值去掉千分位；空白或不是數字的格子略過。',
+  fn: ({ answer }) => {
+    let a = answer;
+    if (typeof a === 'string') a = JSON.parse(a);
+    if (a && Array.isArray(a.content) && a.content[0] && typeof a.content[0].text === 'string') a = JSON.parse(a.content[0].text);
+    const values = a && a.values;
+    if (!Array.isArray(values)) throw new Error('試算表沒有回傳任何儲存格');
+    const label = (k) => values.find((r) => String((r || [])[0] || '').trim() === k) || [];
+    const codes = label('代號'), names = label('公司'), types = label('類型'), regions = label('地區別'), units = label('單位');
+    const cell = (row, j) => String((row || [])[j] ?? '').trim();
+    const rows = [];
+    for (const r of values) {
+      const quarter = cell(r, 0);
+      if (!/^\d{4}Q[1-4]$/.test(quarter)) continue;
+      for (let j = 1; j < names.length; j++) {
+        const company = cell(names, j);
+        const s = cell(r, j).replace(/,/g, '');
+        if (!company || !/^-?\d+(\.\d+)?$/.test(s)) continue;
+        rows.push({ quarter, company, code: cell(codes, j).replace(/,/g, ''), type: cell(types, j), region: cell(regions, j), unit: cell(units, j), value: Number(s) });
+      }
+    }
+    return { columns: ['quarter', 'company', 'code', 'type', 'region', 'unit', 'value'], rows };
+  },
+});
+
+dash.loader('ni', {
+  description: '「稅後淨利」分頁的寬表（每欄一家公司、每列一季）轉成一列一筆：季度、公司、代號、類別、地區、單位、數值。數值去掉千分位；空白或不是數字的格子略過。',
+  fn: ({ answer }) => {
+    let a = answer;
+    if (typeof a === 'string') a = JSON.parse(a);
+    if (a && Array.isArray(a.content) && a.content[0] && typeof a.content[0].text === 'string') a = JSON.parse(a.content[0].text);
+    const values = a && a.values;
+    if (!Array.isArray(values)) throw new Error('試算表沒有回傳任何儲存格');
+    const label = (k) => values.find((r) => String((r || [])[0] || '').trim() === k) || [];
+    const codes = label('代號'), names = label('公司'), types = label('類型'), regions = label('地區別'), units = label('單位');
+    const cell = (row, j) => String((row || [])[j] ?? '').trim();
+    const rows = [];
+    for (const r of values) {
+      const quarter = cell(r, 0);
+      if (!/^\d{4}Q[1-4]$/.test(quarter)) continue;
+      for (let j = 1; j < names.length; j++) {
+        const company = cell(names, j);
+        const s = cell(r, j).replace(/,/g, '');
+        if (!company || !/^-?\d+(\.\d+)?$/.test(s)) continue;
+        rows.push({ quarter, company, code: cell(codes, j).replace(/,/g, ''), type: cell(types, j), region: cell(regions, j), unit: cell(units, j), value: Number(s) });
+      }
+    }
+    return { columns: ['quarter', 'company', 'code', 'type', 'region', 'unit', 'value'], rows };
+  },
+});
+
+dash.loader('eps', {
+  description: '「EPS」分頁的寬表（每欄一家公司、每列一季）轉成一列一筆：季度、公司、代號、類別、地區、單位、數值。數值去掉千分位；空白或不是數字的格子略過。',
+  fn: ({ answer }) => {
+    let a = answer;
+    if (typeof a === 'string') a = JSON.parse(a);
+    if (a && Array.isArray(a.content) && a.content[0] && typeof a.content[0].text === 'string') a = JSON.parse(a.content[0].text);
+    const values = a && a.values;
+    if (!Array.isArray(values)) throw new Error('試算表沒有回傳任何儲存格');
+    const label = (k) => values.find((r) => String((r || [])[0] || '').trim() === k) || [];
+    const codes = label('代號'), names = label('公司'), types = label('類型'), regions = label('地區別'), units = label('單位');
+    const cell = (row, j) => String((row || [])[j] ?? '').trim();
+    const rows = [];
+    for (const r of values) {
+      const quarter = cell(r, 0);
+      if (!/^\d{4}Q[1-4]$/.test(quarter)) continue;
+      for (let j = 1; j < names.length; j++) {
+        const company = cell(names, j);
+        const s = cell(r, j).replace(/,/g, '');
+        if (!company || !/^-?\d+(\.\d+)?$/.test(s)) continue;
+        rows.push({ quarter, company, code: cell(codes, j).replace(/,/g, ''), type: cell(types, j), region: cell(regions, j), unit: cell(units, j), value: Number(s) });
+      }
+    }
+    return { columns: ['quarter', 'company', 'code', 'type', 'region', 'unit', 'value'], rows };
+  },
+});
+
+dash.loader('mcap', {
+  description: '「季底市值」分頁的寬表（每欄一家公司、每列一季）轉成一列一筆：季度、公司、代號、類別、地區、單位、數值。數值去掉千分位；空白或不是數字的格子略過。',
+  fn: ({ answer }) => {
+    let a = answer;
+    if (typeof a === 'string') a = JSON.parse(a);
+    if (a && Array.isArray(a.content) && a.content[0] && typeof a.content[0].text === 'string') a = JSON.parse(a.content[0].text);
+    const values = a && a.values;
+    if (!Array.isArray(values)) throw new Error('試算表沒有回傳任何儲存格');
+    const label = (k) => values.find((r) => String((r || [])[0] || '').trim() === k) || [];
+    const codes = label('代號'), names = label('公司'), types = label('類型'), regions = label('地區別'), units = label('單位');
+    const cell = (row, j) => String((row || [])[j] ?? '').trim();
+    const rows = [];
+    for (const r of values) {
+      const quarter = cell(r, 0);
+      if (!/^\d{4}Q[1-4]$/.test(quarter)) continue;
+      for (let j = 1; j < names.length; j++) {
+        const company = cell(names, j);
+        const s = cell(r, j).replace(/,/g, '');
+        if (!company || !/^-?\d+(\.\d+)?$/.test(s)) continue;
+        rows.push({ quarter, company, code: cell(codes, j).replace(/,/g, ''), type: cell(types, j), region: cell(regions, j), unit: cell(units, j), value: Number(s) });
+      }
+    }
+    return { columns: ['quarter', 'company', 'code', 'type', 'region', 'unit', 'value'], rows };
+  },
+});
+
+dash.loader('roe', {
+  description: '「ROE(%)」分頁的寬表（每欄一家公司、每列一季）轉成一列一筆：季度、公司、代號、類別、地區、單位、數值。數值去掉千分位；空白或不是數字的格子略過。',
+  fn: ({ answer }) => {
+    let a = answer;
+    if (typeof a === 'string') a = JSON.parse(a);
+    if (a && Array.isArray(a.content) && a.content[0] && typeof a.content[0].text === 'string') a = JSON.parse(a.content[0].text);
+    const values = a && a.values;
+    if (!Array.isArray(values)) throw new Error('試算表沒有回傳任何儲存格');
+    const label = (k) => values.find((r) => String((r || [])[0] || '').trim() === k) || [];
+    const codes = label('代號'), names = label('公司'), types = label('類型'), regions = label('地區別'), units = label('單位');
+    const cell = (row, j) => String((row || [])[j] ?? '').trim();
+    const rows = [];
+    for (const r of values) {
+      const quarter = cell(r, 0);
+      if (!/^\d{4}Q[1-4]$/.test(quarter)) continue;
+      for (let j = 1; j < names.length; j++) {
+        const company = cell(names, j);
+        const s = cell(r, j).replace(/,/g, '');
+        if (!company || !/^-?\d+(\.\d+)?$/.test(s)) continue;
+        rows.push({ quarter, company, code: cell(codes, j).replace(/,/g, ''), type: cell(types, j), region: cell(regions, j), unit: cell(units, j), value: Number(s) });
+      }
+    }
+    return { columns: ['quarter', 'company', 'code', 'type', 'region', 'unit', 'value'], rows };
+  },
+});
+
+dash.loader('rnd', {
+  description: '「研發費用率(%)」分頁的寬表（每欄一家公司、每列一季）轉成一列一筆：季度、公司、代號、類別、地區、單位、數值。數值去掉千分位；空白或不是數字的格子略過。',
+  fn: ({ answer }) => {
+    let a = answer;
+    if (typeof a === 'string') a = JSON.parse(a);
+    if (a && Array.isArray(a.content) && a.content[0] && typeof a.content[0].text === 'string') a = JSON.parse(a.content[0].text);
+    const values = a && a.values;
+    if (!Array.isArray(values)) throw new Error('試算表沒有回傳任何儲存格');
+    const label = (k) => values.find((r) => String((r || [])[0] || '').trim() === k) || [];
+    const codes = label('代號'), names = label('公司'), types = label('類型'), regions = label('地區別'), units = label('單位');
+    const cell = (row, j) => String((row || [])[j] ?? '').trim();
+    const rows = [];
+    for (const r of values) {
+      const quarter = cell(r, 0);
+      if (!/^\d{4}Q[1-4]$/.test(quarter)) continue;
+      for (let j = 1; j < names.length; j++) {
+        const company = cell(names, j);
+        const s = cell(r, j).replace(/,/g, '');
+        if (!company || !/^-?\d+(\.\d+)?$/.test(s)) continue;
+        rows.push({ quarter, company, code: cell(codes, j).replace(/,/g, ''), type: cell(types, j), region: cell(regions, j), unit: cell(units, j), value: Number(s) });
+      }
+    }
+    return { columns: ['quarter', 'company', 'code', 'type', 'region', 'unit', 'value'], rows };
+  },
+});
+
+dash.loader('inv', {
+  description: '「存貨週轉天數(天)」分頁的寬表（每欄一家公司、每列一季）轉成一列一筆：季度、公司、代號、類別、地區、單位、數值。數值去掉千分位；空白或不是數字的格子略過。',
+  fn: ({ answer }) => {
+    let a = answer;
+    if (typeof a === 'string') a = JSON.parse(a);
+    if (a && Array.isArray(a.content) && a.content[0] && typeof a.content[0].text === 'string') a = JSON.parse(a.content[0].text);
+    const values = a && a.values;
+    if (!Array.isArray(values)) throw new Error('試算表沒有回傳任何儲存格');
+    const label = (k) => values.find((r) => String((r || [])[0] || '').trim() === k) || [];
+    const codes = label('代號'), names = label('公司'), types = label('類型'), regions = label('地區別'), units = label('單位');
+    const cell = (row, j) => String((row || [])[j] ?? '').trim();
+    const rows = [];
+    for (const r of values) {
+      const quarter = cell(r, 0);
+      if (!/^\d{4}Q[1-4]$/.test(quarter)) continue;
+      for (let j = 1; j < names.length; j++) {
+        const company = cell(names, j);
+        const s = cell(r, j).replace(/,/g, '');
+        if (!company || !/^-?\d+(\.\d+)?$/.test(s)) continue;
+        rows.push({ quarter, company, code: cell(codes, j).replace(/,/g, ''), type: cell(types, j), region: cell(regions, j), unit: cell(units, j), value: Number(s) });
+      }
+    }
+    return { columns: ['quarter', 'company', 'code', 'type', 'region', 'unit', 'value'], rows };
+  },
+});
+
+dash.loader('fx', {
+  description: '「匯率換算」分頁：每季每 1 美元兌換的新台幣、人民幣、日圓、韓元、歐元，數字去掉千分位。',
+  fn: ({ answer }) => {
+    let a = answer;
+    if (typeof a === 'string') a = JSON.parse(a);
+    if (a && Array.isArray(a.content) && a.content[0] && typeof a.content[0].text === 'string') a = JSON.parse(a.content[0].text);
+    const values = a && a.values;
+    if (!Array.isArray(values)) throw new Error('試算表沒有回傳任何儲存格');
+    const head = (values[0] || []).map((c) => String(c || '').trim());
+    const col = { TWD: head.findIndex((c) => c.includes('台幣')), CNY: head.findIndex((c) => c.includes('人民幣')), JPY: head.findIndex((c) => c.includes('日圓')), KRW: head.findIndex((c) => c.includes('韓元')), EUR: head.findIndex((c) => c.includes('歐元')) };
+    const rows = [];
+    for (const r of values.slice(1)) {
+      const quarter = String((r || [])[0] || '').trim();
+      if (!/^\d{4}Q[1-4]$/.test(quarter)) continue;
+      const row = { quarter };
+      for (const [c, i] of Object.entries(col)) { const s = String((r || [])[i] ?? '').replace(/,/g, '').trim(); row[c] = i >= 0 && /^\d+(\.\d+)?$/.test(s) ? Number(s) : null; }
+      rows.push(row);
+    }
+    return { columns: ['quarter', 'TWD', 'CNY', 'JPY', 'KRW', 'EUR'], rows };
+  },
+});
+
+dash.loader('fxend', {
+  description: '「季底匯率」分頁：每季每 1 美元兌換的新台幣、人民幣、日圓、韓元、歐元，數字去掉千分位。',
+  fn: ({ answer }) => {
+    let a = answer;
+    if (typeof a === 'string') a = JSON.parse(a);
+    if (a && Array.isArray(a.content) && a.content[0] && typeof a.content[0].text === 'string') a = JSON.parse(a.content[0].text);
+    const values = a && a.values;
+    if (!Array.isArray(values)) throw new Error('試算表沒有回傳任何儲存格');
+    const head = (values[0] || []).map((c) => String(c || '').trim());
+    const col = { TWD: head.findIndex((c) => c.includes('台幣')), CNY: head.findIndex((c) => c.includes('人民幣')), JPY: head.findIndex((c) => c.includes('日圓')), KRW: head.findIndex((c) => c.includes('韓元')), EUR: head.findIndex((c) => c.includes('歐元')) };
+    const rows = [];
+    for (const r of values.slice(1)) {
+      const quarter = String((r || [])[0] || '').trim();
+      if (!/^\d{4}Q[1-4]$/.test(quarter)) continue;
+      const row = { quarter };
+      for (const [c, i] of Object.entries(col)) { const s = String((r || [])[i] ?? '').replace(/,/g, '').trim(); row[c] = i >= 0 && /^\d+(\.\d+)?$/.test(s) ? Number(s) : null; }
+      rows.push(row);
+    }
+    return { columns: ['quarter', 'TWD', 'CNY', 'JPY', 'KRW', 'EUR'], rows };
+  },
+});
+
+dash.loader('coverage', {
+  description: '「資料覆蓋與檢核摘要」上方的地區表：每個地區的公司數、各指標已填筆數與資料來源。',
+  fn: ({ answer }) => {
+    let a = answer;
+    if (typeof a === 'string') a = JSON.parse(a);
+    if (a && Array.isArray(a.content) && a.content[0] && typeof a.content[0].text === 'string') a = JSON.parse(a.content[0].text);
+    const values = a && a.values;
+    if (!Array.isArray(values)) throw new Error('試算表沒有回傳任何儲存格');
+    const h = values.findIndex((r) => String((r || [])[0] || '').trim() === '地區別');
+    if (h < 0) throw new Error('找不到「地區別」標題列');
+    const rows = [];
+    for (const r of values.slice(h + 1)) {
+      const region = String((r || [])[0] || '').trim();
+      if (!region) break;
+      const n = (i) => { const s = String((r || [])[i] || '').replace(/,/g, '').trim(); return /^\d+$/.test(s) ? Number(s) : null; };
+      rows.push({ region, companies: n(1), op: n(2), gp: n(3), ni: n(4), eps: n(5), mcap: n(6), source: String((r || [])[7] || '').trim() });
+    }
+    return { columns: ['region', 'companies', 'op', 'gp', 'ni', 'eps', 'mcap', 'source'], rows };
+  },
+});
+
+// ===== 合併成每家公司每季一列 =====
+dash.calc('panel', {
+  title: '各公司各季財務資料（含美元換算）',
+  description: '把營收、毛利、營業利益、稅後淨利、EPS、季底市值、ROE、研發費用率、存貨天數併成每家公司每季一列；損益用季均匯率、市值用季底匯率換成百萬美元；毛利率、營益率、淨利率為該季毛利、營業利益、淨利除以營收。',
+  inputs: ['rev', 'gp', 'op', 'ni', 'eps', 'mcap', 'roe', 'rnd', 'inv', 'fx', 'fxend'],
+  fn: (rev, gp, op, ni, eps, mcap, roe, rnd, inv, fx, fxend) => {
+    const currency = (u) => (u.includes('新台幣') ? 'TWD' : u.includes('人民幣') ? 'CNY' : u.includes('日圓') ? 'JPY' : u.includes('韓元') ? 'KRW' : u.includes('歐元') ? 'EUR' : u.includes('美金') || u.includes('美元') ? 'USD' : null);
+    const scale = (u) => (u.startsWith('百萬') ? 1e6 : u.startsWith('千') ? 1e3 : 1);
+    const avg = new Map((fx || []).map((r) => [r.quarter, r]));
+    const end = new Map((fxend || []).map((r) => [r.quarter, r]));
+    const toUsd = (v, unit, q, table) => {
+      if (v === null || v === undefined || !unit) return null;
+      const c = currency(unit);
+      const t = table.get(q);
+      const rate = c === 'USD' ? 1 : c && t && Number(t[c]) > 0 ? Number(t[c]) : null;
+      return rate ? Math.round((v * scale(unit)) / rate / 1e4) / 100 : null;
+    };
+    const map = new Map();
+    const get = (r) => {
+      const k = r.company + '|' + r.quarter;
+      let o = map.get(k);
+      if (!o) {
+        o = { quarter: r.quarter, company: r.company, code: r.code, type: r.type, region: r.region, unit: null, rev: null, gp: null, op: null, ni: null, eps: null, epsUnit: null, mcap: null, mcapUnit: null, roe: null, rnd: null, inv: null };
+        map.set(k, o);
+      }
+      return o;
+    };
+    for (const [field, rows] of [['rev', rev], ['gp', gp], ['op', op], ['ni', ni]]) {
+      for (const r of rows || []) { if (r.value === null) continue; const o = get(r); o[field] = r.value; o.unit = o.unit || r.unit; }
+    }
+    for (const r of eps || []) { if (r.value === null) continue; const o = get(r); o.eps = r.value; o.epsUnit = r.unit; }
+    for (const r of mcap || []) { if (r.value === null) continue; const o = get(r); o.mcap = r.value; o.mcapUnit = r.unit; }
+    for (const [field, rows] of [['roe', roe], ['rnd', rnd], ['inv', inv]]) {
+      for (const r of rows || []) { if (r.value === null) continue; get(r)[field] = r.value; }
+    }
+    const pct = (a, b) => (a !== null && b > 0 ? Math.round((a / b) * 10000) / 100 : null);
+    const out = [];
+    for (const o of map.values()) {
+      o.revUsd = toUsd(o.rev, o.unit, o.quarter, avg);
+      o.gpUsd = toUsd(o.gp, o.unit, o.quarter, avg);
+      o.opUsd = toUsd(o.op, o.unit, o.quarter, avg);
+      o.niUsd = toUsd(o.ni, o.unit, o.quarter, avg);
+      o.mcapUsd = toUsd(o.mcap, o.mcapUnit, o.quarter, end);
+      o.gm = pct(o.gp, o.rev);
+      o.om = pct(o.op, o.rev);
+      o.nm = pct(o.ni, o.rev);
+      out.push(o);
+    }
+    return out;
+  },
+});
+
+// ===== 單季比較基準，由各季資料計算 =====
+dash.calc('ttm', {
+  title: '所選季度各公司指標',
+  description: '所選季度（預設為資料中最新一季）每家有營收的公司（不含鵬鼎控股）：營收換成百萬美元（季均匯率）；毛利率、營益率、淨利率為當季；市值為當季季底市值（季底匯率）；P/E 為市值除以當季淨利乘 4（淨利為正才算）；P/S 為市值除以當季營收乘 4；ROE（年化）、研發費用率、存貨天數為當季數值。',
+  inputs: ['panel'],
+  fn: (panel) => {
+    const rows = panel || [];
+    const p = dash.params();
+    const quarters = [...new Set(rows.filter((r) => r.rev !== null).map((r) => r.quarter))].sort();
+    const q = p.oend && quarters.includes(p.oend) ? p.oend : quarters[quarters.length - 1];
+    if (!q) return [];
+    const round = (v, d) => (v === null || v === undefined || !Number.isFinite(v) ? null : Math.round(v * 10 ** d) / 10 ** d);
+    const excluded = ['鵬鼎控股'];
+    return rows.filter((r) => r.quarter === q && r.rev !== null && !excluded.includes(r.company)).map((r) => {
+      const mcap = r.mcapUsd;
+      return {
+        period: q, company: r.company, code: r.code, type: r.type, region: r.region,
+        rev: round(r.revUsd, 1), gm: r.gm, om: r.om, nm: r.nm, mcap: round(mcap, 1),
+        pe: mcap !== null && r.niUsd > 0 ? round(mcap / (r.niUsd * 4), 1) : null,
+        ps: mcap !== null && r.revUsd > 0 ? round(mcap / (r.revUsd * 4), 2) : null,
+        roe: r.roe, rnd: r.rnd, inv: r.inv,
+      };
+    });
+  },
+});
+
+// ===== 歷年走勢 =====
+dash.calc('trend', {
+  title: '所選範圍各季指標',
+  description: '單一公司的各季指標，或所選地區與類別的整體：金額為加總（選美元或全部地區時為百萬美元）；毛利率、營益率、淨利率為加總後相除；ROE、研發費用率、存貨天數為各公司的中位數。金額的季增、年增只比較兩季都有資料的公司；比率的變動以百分點計。',
+  inputs: ['panel'],
+  fn: (panel) => {
+    const p = dash.params();
+    const region = p.region ?? '', type = p.type ?? 'PCB', company = p.company ?? '';
+    const metric = p.tm ?? 'rev';
+    const usd = p.ccy === 'usd' || (region === '' && !company);
+    const groups = { PCB: ['硬板', '載板', '軟板'], MAT: ['CCL', 'FCCL', '銅箔', '玻纖', '原物料相關'] };
+    const inScope = (r) => (region === '' || r.region === region) && (type === '' || (groups[type] ? groups[type].includes(r.type) : r.type === type));
+    const picked = (panel || []).filter((r) => (company ? r.company === company : inScope(r)));
+    const agg = (rows, metric, usd, single) => {
+      const shift = (q, k) => { let y = Number(q.slice(0, 4)), n = Number(q.slice(5)) - k; while (n < 1) { n += 4; y -= 1; } return y + 'Q' + n; };
+      const kinds = { rev: 'sum', gp: 'sum', op: 'sum', ni: 'sum', mcap: 'sum', gm: 'ratio', om: 'ratio', nm: 'ratio', roe: 'med', rnd: 'med', inv: 'med', eps: 'one' };
+      const kind = kinds[metric] || 'sum';
+      if (kind === 'one' && !single) return [];
+      const amount = (r, f) => { const v = usd ? r[f + 'Usd'] : r[f]; return v === undefined ? null : v; };
+      const byQ = new Map();
+      for (const r of rows) { if (!byQ.has(r.quarter)) byQ.set(r.quarter, []); byQ.get(r.quarter).push(r); }
+      const quarters = [...byQ.keys()].sort();
+      const diff = (a, b) => (a === null || b === null || b === undefined ? null : Math.round((a - b) * 100) / 100);
+      const out = [];
+      if (kind === 'sum') {
+        const maps = new Map();
+        let unit = usd ? '百萬美元' : '';
+        for (const q of quarters) {
+          const m = new Map();
+          for (const r of byQ.get(q)) { const v = amount(r, metric); if (v !== null) { m.set(r.company, v); if (!unit) unit = metric === 'mcap' ? r.mcapUnit : r.unit; } }
+          if (m.size) maps.set(q, m);
+        }
+        const growth = (now, before) => { if (!before) return null; let a = 0, b = 0; for (const [c, v] of now) if (before.has(c)) { a += v; b += before.get(c); } return b > 0 ? Math.round((a / b - 1) * 1000) / 10 : null; };
+        for (const [q, m] of maps) {
+          let t = 0;
+          for (const v of m.values()) t += v;
+          out.push({ quarter: q, value: usd ? Math.round(t * 10) / 10 : t, unit, companies: m.size, qoq: growth(m, maps.get(shift(q, 1))), yoy: growth(m, maps.get(shift(q, 4))), chg: 'pct' });
+        }
+      } else if (kind === 'ratio') {
+        const f = { gm: 'gp', om: 'op', nm: 'ni' }[metric];
+        const vals = new Map();
+        for (const q of quarters) {
+          let n = 0, d = 0, c = 0;
+          for (const r of byQ.get(q)) { const a = amount(r, f), b = amount(r, 'rev'); if (a !== null && b !== null) { n += a; d += b; c += 1; } }
+          if (c && d > 0) vals.set(q, { value: Math.round((n / d) * 10000) / 100, c });
+        }
+        for (const [q, v] of vals) out.push({ quarter: q, value: v.value, unit: '%', companies: v.c, qoq: diff(v.value, vals.get(shift(q, 1))?.value), yoy: diff(v.value, vals.get(shift(q, 4))?.value), chg: 'pp' });
+      } else if (kind === 'med') {
+        const vals = new Map();
+        for (const q of quarters) {
+          const s = byQ.get(q).map((r) => r[metric]).filter((v) => v !== null && v !== undefined).sort((a, b) => a - b);
+          const n = s.length;
+          if (n) vals.set(q, { value: Math.round((n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) * 100) / 100, c: n });
+        }
+        for (const [q, v] of vals) out.push({ quarter: q, value: v.value, unit: metric === 'inv' ? '天' : '%', companies: v.c, qoq: diff(v.value, vals.get(shift(q, 1))?.value), yoy: diff(v.value, vals.get(shift(q, 4))?.value), chg: metric === 'inv' ? 'd' : 'pp' });
+      } else {
+        const vals = new Map();
+        let unit = '';
+        for (const q of quarters) for (const r of byQ.get(q)) if (r.eps !== null && r.eps !== undefined) { vals.set(q, r.eps); unit = r.epsUnit || unit; }
+        const g = (a, b) => (b > 0 && a !== null ? Math.round((a / b - 1) * 1000) / 10 : null);
+        for (const [q, v] of vals) out.push({ quarter: q, value: v, unit, companies: 1, qoq: g(v, vals.get(shift(q, 1))), yoy: g(v, vals.get(shift(q, 4))), chg: 'pct' });
+      }
+      return out.sort((a, b) => (a.quarter < b.quarter ? -1 : 1));
+    };
+    return agg(picked, metric, usd, !!company);
+  },
+});
+
+dash.calc('comparelines', {
+  title: '跨公司比較',
+  description: '主要選擇（整體或單一公司）與加入比較的公司，所選指標的各季數值：金額一律換成百萬美元；年增率在單一公司或單一地區時以原幣計算，跨地區整體以美元計算。',
+  inputs: ['panel'],
+  fn: (panel) => {
+    const p = dash.params();
+    const region = p.region ?? '', type = p.type ?? 'PCB', company = p.company ?? '';
+    const metric = p.tm ?? 'rev';
+    const compare = Array.isArray(p.compare) ? p.compare.filter(Boolean) : [];
+    const typeName = type === '' ? '全部類別' : type === 'PCB' ? 'PCB製造' : type === 'MAT' ? 'PCB原物料' : type === '設備' ? 'PCB設備' : type;
+    const groups = { PCB: ['硬板', '載板', '軟板'], MAT: ['CCL', 'FCCL', '銅箔', '玻纖', '原物料相關'] };
+    const inScope = (r) => (region === '' || r.region === region) && (type === '' || (groups[type] ? groups[type].includes(r.type) : r.type === type));
+    const agg = (rows, metric, usd, single) => {
+      const shift = (q, k) => { let y = Number(q.slice(0, 4)), n = Number(q.slice(5)) - k; while (n < 1) { n += 4; y -= 1; } return y + 'Q' + n; };
+      const kinds = { rev: 'sum', gp: 'sum', op: 'sum', ni: 'sum', mcap: 'sum', gm: 'ratio', om: 'ratio', nm: 'ratio', roe: 'med', rnd: 'med', inv: 'med', eps: 'one' };
+      const kind = kinds[metric] || 'sum';
+      if (kind === 'one' && !single) return [];
+      const amount = (r, f) => { const v = usd ? r[f + 'Usd'] : r[f]; return v === undefined ? null : v; };
+      const byQ = new Map();
+      for (const r of rows) { if (!byQ.has(r.quarter)) byQ.set(r.quarter, []); byQ.get(r.quarter).push(r); }
+      const quarters = [...byQ.keys()].sort();
+      const diff = (a, b) => (a === null || b === null || b === undefined ? null : Math.round((a - b) * 100) / 100);
+      const out = [];
+      if (kind === 'sum') {
+        const maps = new Map();
+        let unit = usd ? '百萬美元' : '';
+        for (const q of quarters) {
+          const m = new Map();
+          for (const r of byQ.get(q)) { const v = amount(r, metric); if (v !== null) { m.set(r.company, v); if (!unit) unit = metric === 'mcap' ? r.mcapUnit : r.unit; } }
+          if (m.size) maps.set(q, m);
+        }
+        const growth = (now, before) => { if (!before) return null; let a = 0, b = 0; for (const [c, v] of now) if (before.has(c)) { a += v; b += before.get(c); } return b > 0 ? Math.round((a / b - 1) * 1000) / 10 : null; };
+        for (const [q, m] of maps) {
+          let t = 0;
+          for (const v of m.values()) t += v;
+          out.push({ quarter: q, value: usd ? Math.round(t * 10) / 10 : t, unit, companies: m.size, qoq: growth(m, maps.get(shift(q, 1))), yoy: growth(m, maps.get(shift(q, 4))), chg: 'pct' });
+        }
+      } else if (kind === 'ratio') {
+        const f = { gm: 'gp', om: 'op', nm: 'ni' }[metric];
+        const vals = new Map();
+        for (const q of quarters) {
+          let n = 0, d = 0, c = 0;
+          for (const r of byQ.get(q)) { const a = amount(r, f), b = amount(r, 'rev'); if (a !== null && b !== null) { n += a; d += b; c += 1; } }
+          if (c && d > 0) vals.set(q, { value: Math.round((n / d) * 10000) / 100, c });
+        }
+        for (const [q, v] of vals) out.push({ quarter: q, value: v.value, unit: '%', companies: v.c, qoq: diff(v.value, vals.get(shift(q, 1))?.value), yoy: diff(v.value, vals.get(shift(q, 4))?.value), chg: 'pp' });
+      } else if (kind === 'med') {
+        const vals = new Map();
+        for (const q of quarters) {
+          const s = byQ.get(q).map((r) => r[metric]).filter((v) => v !== null && v !== undefined).sort((a, b) => a - b);
+          const n = s.length;
+          if (n) vals.set(q, { value: Math.round((n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) * 100) / 100, c: n });
+        }
+        for (const [q, v] of vals) out.push({ quarter: q, value: v.value, unit: metric === 'inv' ? '天' : '%', companies: v.c, qoq: diff(v.value, vals.get(shift(q, 1))?.value), yoy: diff(v.value, vals.get(shift(q, 4))?.value), chg: metric === 'inv' ? 'd' : 'pp' });
+      } else {
+        const vals = new Map();
+        let unit = '';
+        for (const q of quarters) for (const r of byQ.get(q)) if (r.eps !== null && r.eps !== undefined) { vals.set(q, r.eps); unit = r.epsUnit || unit; }
+        const g = (a, b) => (b > 0 && a !== null ? Math.round((a / b - 1) * 1000) / 10 : null);
+        for (const [q, v] of vals) out.push({ quarter: q, value: v, unit, companies: 1, qoq: g(v, vals.get(shift(q, 1))), yoy: g(v, vals.get(shift(q, 4))), chg: 'pct' });
+      }
+      return out.sort((a, b) => (a.quarter < b.quarter ? -1 : 1));
+    };
+    const series = (name, rows, single, growthUsd) => {
+      const values = agg(rows, metric, true, single);
+      const growth = new Map(agg(rows, metric, growthUsd, single).map((r) => [r.quarter, r.yoy]));
+      return values.map((r) => ({ series: name, quarter: r.quarter, value: r.value, yoy: r.chg === 'pct' ? growth.get(r.quarter) ?? null : null }));
+    };
+    const out = [];
+    if (company) out.push(...series(company, (panel || []).filter((r) => r.company === company), true, false));
+    else out.push(...series((region || '全部地區') + ' ' + typeName + ' 整體', (panel || []).filter(inScope), false, region === ''));
+    for (const c of compare) if (c !== company) out.push(...series(c, (panel || []).filter((r) => r.company === c), true, false));
+    return out;
+  },
+});
+
+// ===== 公司檔案 =====
+dash.calc('profile', {
+  title: '公司檔案各季指標與同類別中位數',
+  description: '所選公司（沒選時為所選範圍內最新一季美元營收最大者）的各季營收、毛利率、營益率、淨利率、ROE、研發費用率、存貨天數、EPS、季底市值；比率類另附同類別（不分地區）公司的中位數。',
+  inputs: ['panel'],
+  fn: (panel) => {
+    const p = dash.params();
+    const region = p.region ?? '', type = p.type ?? 'PCB';
+    const groups = { PCB: ['硬板', '載板', '軟板'], MAT: ['CCL', 'FCCL', '銅箔', '玻纖', '原物料相關'] };
+    const inScope = (r) => (region === '' || r.region === region) && (type === '' || (groups[type] ? groups[type].includes(r.type) : r.type === type));
+    let company = p.company ?? '';
+    const rows = panel || [];
+    if (!company || !rows.some((r) => r.company === company)) {
+      const last = rows.filter((r) => inScope(r) && r.revUsd !== null).reduce((m, r) => (r.quarter > m ? r.quarter : m), '');
+      let best = null;
+      for (const r of rows) if (r.quarter === last && inScope(r) && r.revUsd !== null && (!best || r.revUsd > best.revUsd)) best = r;
+      company = best ? best.company : '';
+    }
+    const mine = rows.filter((r) => r.company === company);
+    if (!mine.length) return [];
+    const peerType = mine[mine.length - 1].type;
+    const peers = new Map();
+    for (const r of rows) {
+      if (r.type !== peerType) continue;
+      if (!peers.has(r.quarter)) peers.set(r.quarter, []);
+      peers.get(r.quarter).push(r);
+    }
+    const median = (xs) => { const s = xs.filter((v) => v !== null && v !== undefined).sort((a, b) => a - b); const n = s.length; return n ? Math.round((n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) * 100) / 100 : null; };
+    const metrics = [['rev', 'rev', false], ['gm', 'gm', true], ['om', 'om', true], ['nm', 'nm', true], ['roe', 'roe', true], ['rnd', 'rnd', true], ['inv', 'inv', true], ['eps', 'eps', false], ['mcap', 'mcapUsd', false]];
+    const out = [];
+    for (const r of mine.slice().sort((a, b) => (a.quarter < b.quarter ? -1 : 1))) {
+      for (const [metric, field, withPeer] of metrics) {
+        const v = r[field];
+        if (v === null || v === undefined) continue;
+        const unit = metric === 'rev' ? r.unit : metric === 'eps' ? r.epsUnit : metric === 'mcap' ? '百萬美元' : metric === 'inv' ? '天' : '%';
+        out.push({ company, peerType, region: r.region, type: r.type, code: r.code, quarter: r.quarter, metric, value: v, unit, peer: withPeer ? median((peers.get(r.quarter) || []).map((x) => x[field])) : null });
+      }
+    }
+    return out;
+  },
+});
+
+dash.calc('profilettm', {
+  title: '公司所選季度指標與同類別排名',
+  description: '從所選季度指標取所選公司，並在同類別（不分地區）公司中由高到低排名，附同類別中位數。',
+  inputs: ['ttm', 'profile'],
+  fn: (ttm, profile) => {
+    const company = profile && profile.length ? profile[0].company : '';
+    const me = (ttm || []).find((r) => r.company === company);
+    if (!me) return [];
+    const same = (ttm || []).filter((r) => r.type === me.type);
+    const keys = ['rev', 'gm', 'om', 'nm', 'mcap', 'pe', 'roe', 'rnd', 'inv'];
+    return keys.map((k) => {
+      const vals = same.map((r) => r[k]).filter((v) => v !== null && v !== undefined).sort((a, b) => b - a);
+      const v = me[k];
+      const n = vals.length;
+      const s = vals.slice().sort((a, b) => a - b);
+      const med = n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null;
+      return { metric: k, company, type: me.type, period: me.period, value: v, rank: v === null ? null : vals.indexOf(v) + 1, n, median: med === null ? null : Math.round(med * 100) / 100 };
+    });
+  },
+});
+
+// ===== 競爭力總覽 =====
+dash.calc('ttmstats', {
+  title: '競爭力總覽摘要',
+  description: '所選地區與類別內，所選季度有營收的公司家數、當季營收合計（百萬美元）、營益率與毛利率中位數，以及營收最大的公司。',
+  inputs: ['ttm'],
+  fn: (ttm) => {
+    const p = dash.params();
+    const region = p.region ?? '', type = p.type ?? 'PCB';
+    const groups = { PCB: ['硬板', '載板', '軟板'], MAT: ['CCL', 'FCCL', '銅箔', '玻纖', '原物料相關'] };
+    const inScope = (r) => (region === '' || r.region === region) && (type === '' || (groups[type] ? groups[type].includes(r.type) : r.type === type));
+    const rows = (ttm || []).filter((r) => inScope(r) && r.rev !== null);
+    if (!rows.length) return [];
+    const median = (xs) => { const s = xs.filter((v) => v !== null).sort((a, b) => a - b); const n = s.length; return n ? Math.round((n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) * 100) / 100 : null; };
+    const top = rows.reduce((m, r) => (r.rev > m.rev ? r : m));
+    return [{ period: rows[0].period, companies: rows.length, revTotal: Math.round(rows.reduce((s, r) => s + r.rev, 0) * 10) / 10, omMedian: median(rows.map((r) => r.om)), gmMedian: median(rows.map((r) => r.gm)), leader: top.company, leaderRev: top.rev }];
+  },
+});
+
+dash.calc('ovcount', {
+  title: '定位圖上的公司家數',
+  description: '所選地區與類別、所選季度內，定位圖橫軸與縱軸兩項指標都有資料的公司家數（對數軸要大於 0）。',
+  inputs: ['ttm'],
+  fn: (ttm) => {
+    const p = dash.params();
+    const region = p.region ?? '', type = p.type ?? 'PCB';
+    const ox = p.ox ?? 'rev', oy = p.oy ?? 'om';
+    const groups = { PCB: ['硬板', '載板', '軟板'], MAT: ['CCL', 'FCCL', '銅箔', '玻纖', '原物料相關'] };
+    const inScope = (r) => (region === '' || r.region === region) && (type === '' || (groups[type] ? groups[type].includes(r.type) : r.type === type));
+    const logs = ['rev', 'mcap'];
+    const ok = (r, k) => r[k] !== null && r[k] !== undefined && (!logs.includes(k) || r[k] > 0);
+    return [{ companies: (ttm || []).filter((r) => inScope(r) && ok(r, ox) && ok(r, oy)).length }];
+  },
+});
+
+dash.calc('typemed', {
+  title: '各類別所選季度獲利中位數',
+  description: '所選地區內，每個類別公司所選季度的毛利率、營益率、淨利率中位數與家數。',
+  inputs: ['ttm'],
+  fn: (ttm) => {
+    const p = dash.params();
+    const region = p.region ?? '';
+    const by = new Map();
+    for (const r of ttm || []) {
+      if (region !== '' && r.region !== region) continue;
+      if (!by.has(r.type)) by.set(r.type, []);
+      by.get(r.type).push(r);
+    }
+    const median = (xs) => { const s = xs.filter((v) => v !== null && v !== undefined).sort((a, b) => a - b); const n = s.length; return n ? Math.round((n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) * 100) / 100 : null; };
+    return [...by].map(([type, rs]) => ({ type, companies: rs.filter((r) => r.om !== null).length, gm: median(rs.map((r) => r.gm)), om: median(rs.map((r) => r.om)), nm: median(rs.map((r) => r.nm)) }));
+  },
+});
+
+// ===== 單季比較、年度比較 =====
+dash.calc('peers', {
+  title: '單季比較',
+  description: '所選季度（預設最新一季）、地區與類別內每家公司的營收（原幣與百萬美元）、季增率、年增率（原幣）、毛利率、營益率、淨利率、ROE、研發費用率、存貨天數、EPS 與季底市值（百萬美元）；不含鵬鼎控股、超穎電子、精成。',
+  inputs: ['panel'],
+  fn: (panel) => {
+    const p = dash.params();
+    const region = p.region ?? '', type = p.type ?? 'PCB';
+    const excluded = ['鵬鼎控股', '超穎電子', '精成'];
+    const groups = { PCB: ['硬板', '載板', '軟板'], MAT: ['CCL', 'FCCL', '銅箔', '玻纖', '原物料相關'] };
+    const inScope = (r) => (region === '' || r.region === region) && (type === '' || (groups[type] ? groups[type].includes(r.type) : r.type === type));
+    const picked = (panel || []).filter((r) => inScope(r) && r.rev !== null && !excluded.includes(r.company));
+    const quarters = [...new Set(picked.map((r) => r.quarter))].sort();
+    const q = p.quarter && quarters.includes(p.quarter) ? p.quarter : quarters[quarters.length - 1];
+    if (!q) return [];
+    const shift = (x, k) => { let y = Number(x.slice(0, 4)), n = Number(x.slice(5)) - k; while (n < 1) { n += 4; y -= 1; } return y + 'Q' + n; };
+    const val = new Map(picked.map((r) => [r.company + '|' + r.quarter, r.rev]));
+    const g = (a, b) => (b > 0 ? Math.round((a / b - 1) * 1000) / 10 : null);
+    return picked.filter((r) => r.quarter === q).map((r) => ({
+      company: r.company, code: r.code, region: r.region, type: r.type, unit: r.unit, period: q, rev: r.rev, revUsd: r.revUsd,
+      qoq: g(r.rev, val.get(r.company + '|' + shift(q, 1))), yoy: g(r.rev, val.get(r.company + '|' + shift(q, 4))),
+      gm: r.gm, om: r.om, nm: r.nm, roe: r.roe, rnd: r.rnd, inv: r.inv, eps: r.eps, epsUnit: r.epsUnit, mcapUsd: r.mcapUsd,
+    }));
+  },
+});
+
+dash.calc('peerstats', {
+  title: '單季比較摘要',
+  description: '單季比較的季度、公司家數、營收年增率中位數、年增率大於零的家數，以及營益率中位數。',
+  inputs: ['peers'],
+  fn: (peers) => {
+    if (!peers || !peers.length) return [];
+    const median = (xs) => { const s = xs.filter((v) => v !== null).sort((a, b) => a - b); const n = s.length; return n ? Math.round((n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) * 10) / 10 : null; };
+    const ys = peers.map((r) => r.yoy).filter((v) => v !== null);
+    return [{ period: peers[0].period, companies: peers.length, medianYoy: median(ys), growing: ys.filter((v) => v > 0).length, medianOm: median(peers.map((r) => r.om)) }];
+  },
+});
+
+dash.calc('annual', {
+  title: '年度比較',
+  description: '所選年度（預設最近完整年度）四季加總，或「最新四季加總」：只含四季都有營收的公司，不含鵬鼎控股、超穎電子、精成；美元為各季換算後相加；年增率與前一期合計相比（原幣）；毛利率、營益率、淨利率為四季合計後相除（四季都有資料才計算）；市值為期末那一季的季底市值（百萬美元）。',
+  inputs: ['panel'],
+  fn: (panel) => {
+    const p = dash.params();
+    const region = p.region ?? '', type = p.type ?? 'PCB';
+    const excluded = ['鵬鼎控股', '超穎電子', '精成'];
+    const groups = { PCB: ['硬板', '載板', '軟板'], MAT: ['CCL', 'FCCL', '銅箔', '玻纖', '原物料相關'] };
+    const inScope = (r) => (region === '' || r.region === region) && (type === '' || (groups[type] ? groups[type].includes(r.type) : r.type === type));
+    const picked = (panel || []).filter((r) => inScope(r) && r.rev !== null && !excluded.includes(r.company));
+    const shift = (q, k) => { let y = Number(q.slice(0, 4)), n = Number(q.slice(5)) - k; while (n < 1) { n += 4; y -= 1; } return y + 'Q' + n; };
+    let span, before, period;
+    if (p.year === 'ttm') {
+      const end = [...new Set(picked.map((r) => r.quarter))].sort().pop();
+      if (!end) return [];
+      span = [3, 2, 1, 0].map((k) => shift(end, k));
+      before = [7, 6, 5, 4].map((k) => shift(end, k));
+      period = '最新四季 ' + span[0] + '–' + end;
+    } else {
+      const years = [...new Set(picked.filter((r) => r.quarter.endsWith('Q4')).map((r) => r.quarter.slice(0, 4)))].sort();
+      const year = p.year && years.includes(String(p.year)) ? String(p.year) : years[years.length - 1];
+      if (!year) return [];
+      span = [1, 2, 3, 4].map((n) => year + 'Q' + n);
+      before = [1, 2, 3, 4].map((n) => Number(year) - 1 + 'Q' + n);
+      period = year + ' 年';
+    }
+    const byC = new Map();
+    for (const r of picked) { if (!byC.has(r.company)) byC.set(r.company, new Map()); byC.get(r.company).set(r.quarter, r); }
+    const out = [];
+    for (const [company, qs] of byC) {
+      if (!span.every((q) => qs.has(q))) continue;
+      const tot = (f) => (span.every((q) => qs.get(q)[f] !== null) ? span.reduce((s, q) => s + qs.get(q)[f], 0) : null);
+      const now = tot('rev');
+      const usdSum = tot('revUsd');
+      const prev = before.every((q) => qs.has(q)) ? before.reduce((s, q) => s + qs.get(q).rev, 0) : null;
+      const ratio = (f) => { const t = tot(f); return t !== null && now > 0 ? Math.round((t / now) * 10000) / 100 : null; };
+      const last = qs.get(span[3]);
+      out.push({ company, code: last.code, region: last.region, type: last.type, unit: last.unit, period, rev: now, revUsd: usdSum === null ? null : Math.round(usdSum * 10) / 10, yoy: prev > 0 ? Math.round((now / prev - 1) * 1000) / 10 : null, gm: ratio('gp'), om: ratio('op'), nm: ratio('ni'), mcapUsd: last.mcapUsd });
+    }
+    return out;
+  },
+});
+
+dash.calc('annualstats', {
+  title: '年度比較摘要',
+  description: '年度比較的期間、公司家數、營收年增率中位數、年增率大於零的家數，以及營益率中位數。',
+  inputs: ['annual'],
+  fn: (annual) => {
+    if (!annual || !annual.length) return [];
+    const median = (xs) => { const s = xs.filter((v) => v !== null).sort((a, b) => a - b); const n = s.length; return n ? Math.round((n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) * 10) / 10 : null; };
+    const ys = annual.map((r) => r.yoy).filter((v) => v !== null);
+    return [{ period: annual[0].period, companies: annual.length, medianYoy: median(ys), growing: ys.filter((v) => v > 0).length, medianOm: median(annual.map((r) => r.om)) }];
+  },
+});
+
+</script>
+
+
+<script>
+// 分頁、按鈕與控制項狀態
+(() => {
+  const ids = ['overview', 'trend', 'profile', 'peers', 'annual'];
+  const showTab = (name, setLink) => {
+    document.querySelectorAll('.pcb-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+    ids.forEach((id) => document.querySelectorAll('#' + id).forEach((s) => { s.hidden = id !== name; }));
+    if (setLink) dash.setLink(name);
+  };
+  window.pcbShowTab = showTab;
+  document.querySelectorAll('.pcb-tab').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab, true)));
+  const start = location.hash.slice(1);
+  if (ids.includes(start) && start !== 'overview') showTab(start, false);
+
+  const on = (sel, ev, fn) => document.querySelectorAll(sel).forEach((el) => el.addEventListener(ev, () => fn(el)));
+  on('.pcb-ov', 'change', (s) => dash.setParams({ [s.dataset.param]: s.value }));
+  on('.pcb-tm', 'change', (s) => dash.setParams({ tm: s.value }));
+  on('.pcb-ccy', 'change', (s) => dash.setParams({ ccy: s.value }));
+  on('.pcb-cmp', 'change', (s) => dash.setParams({ cmp: s.value }));
+  on('.pcb-metric', 'change', (s) => dash.setParams(s.dataset.param === 'ametric' ? { ametric: s.value, asort: '' } : { [s.dataset.param]: s.value }));
+  on('.pcb-showall', 'click', (b) => dash.setParams({ [b.dataset.param]: true }));
+  on('.pcb-showtop', 'click', (b) => dash.setParams({ [b.dataset.param]: false }));
+  on('.pcb-preset', 'click', (b) => {
+    const d = dash.data('panel');
+    if (d.status !== 'ok') return;
+    const qs = pcb.quarters(d.data);
+    const n = Number(b.dataset.n);
+    dash.setParams({ from: n ? qs[Math.max(0, qs.length - n)] : qs[0], to: qs[qs.length - 1] });
+  });
+  on('#annualTable th.pcb-sortable', 'click', (th) => {
+    const P = pcb.params();
+    const k = th.dataset.sort;
+    const cur = P.asort || P.ametric;
+    const text = ['company', 'region', 'type', 'unit'].includes(k);
+    dash.setParams({ asort: k, adir: cur === k ? (P.adir === 'desc' ? 'asc' : 'desc') : text ? 'asc' : 'desc' });
+  });
+  on('#ovTable th.pcb-sortable', 'click', (th) => {
+    const P = pcb.params();
+    const k = th.dataset.sort;
+    const text = ['company', 'region', 'type'].includes(k);
+    dash.setParams({ osort: k, odir: P.osort === k ? (P.odir === 'desc' ? 'asc' : 'desc') : text ? 'asc' : 'desc' });
+  });
+
+  dash.onData(() => {
+    const P = pcb.params();
+    const kind = pcb.METRICS[P.tm].kind;
+    document.querySelectorAll('.pcb-ov').forEach((s) => { s.value = P[s.dataset.param]; });
+    document.querySelectorAll('.pcb-tm').forEach((s) => { s.value = P.tm; });
+    const forced = P.region === '' && !P.company;
+    document.querySelectorAll('.pcb-ccy').forEach((s) => {
+      s.querySelectorAll('option[value="local"]').forEach((o) => { o.disabled = forced; });
+      s.value = P.ccy === 'usd' || forced ? 'usd' : 'local';
+      s.disabled = kind !== 'sum';
+    });
+    document.querySelectorAll('.pcb-cmp').forEach((s) => {
+      s.querySelectorAll('option[value="yoy"]').forEach((o) => { o.disabled = kind === 'ratio' || kind === 'med'; });
+      s.value = kind === 'ratio' || kind === 'med' ? 'value' : P.cmp;
+    });
+    const state = { metric: P.metric, ametric: P.ametric, peersAll: P.all, annualAll: P.aall };
+    document.querySelectorAll('.pcb-metric').forEach((s) => { s.value = state[s.dataset.param]; });
+    document.querySelectorAll('.pcb-showall').forEach((b) => { b.hidden = state[b.dataset.param] === true; });
+    document.querySelectorAll('.pcb-showtop').forEach((b) => { b.hidden = state[b.dataset.param] !== true; });
+    document.querySelectorAll('#ovTable th.pcb-sortable').forEach((th) => {
+      if (th.dataset.sort === P.osort) th.setAttribute('aria-sort', P.odir === 'asc' ? 'ascending' : 'descending');
+      else th.removeAttribute('aria-sort');
+    });
+    document.querySelectorAll('#annualTable th.pcb-sortable').forEach((th) => {
+      const k = P.asort || P.ametric;
+      if (th.dataset.sort === k) th.setAttribute('aria-sort', P.asort && P.adir === 'asc' ? 'ascending' : 'descending');
+      else th.removeAttribute('aria-sort');
+    });
+    document.querySelectorAll('#kpiCompanies').forEach((e) => { e.hidden = !!P.company; });
+  });
+
+  const hiddenBefore = new Map();
+  window.addEventListener('beforeprint', () => {
+    ids.forEach((id) => document.querySelectorAll('#' + id).forEach((s) => { if (!hiddenBefore.has(s)) hiddenBefore.set(s, s.hidden); s.hidden = false; }));
+  });
+  window.addEventListener('afterprint', () => { hiddenBefore.forEach((h, s) => { s.hidden = h; }); hiddenBefore.clear(); });
+})();
+</script>
+
+<script>
+// 篩選器與標題句
+dash.draw('regionSel', (sel) => {
+  const d = dash.data('ttm');
+  const P = pcb.params();
+  const found = d.status === 'ok' ? [...new Set(d.data.map((r) => r.region))].filter(Boolean).sort(pcb.sortBy(pcb.REGION_ORDER)) : [];
+  if (P.region && !found.includes(P.region)) found.unshift(P.region);
+  sel.replaceChildren(new Option('全部地區', ''), ...found.map((r) => new Option(r, r)));
+  sel.value = P.region;
+  sel.onchange = () => dash.setParams({ region: sel.value, company: '' });
+});
+
+dash.draw('typeSel', (sel) => {
+  const d = dash.data('ttm');
+  const P = pcb.params();
+  const found = d.status === 'ok' ? [...new Set(d.data.map((r) => r.type))].filter((t) => t && t !== '設備').sort(pcb.sortBy(pcb.TYPE_ORDER)) : [];
+  sel.replaceChildren(
+    new Option('全部類別', ''),
+    new Option('PCB製造（硬板＋載板＋軟板）', 'PCB'),
+    new Option('PCB原物料（CCL＋FCCL＋銅箔＋玻纖＋原物料相關）', 'MAT'),
+    new Option('PCB設備', '設備'),
+    ...found.map((t) => new Option(t, t)),
+  );
+  sel.value = P.type;
+  sel.onchange = () => dash.setParams({ type: sel.value, company: '' });
+});
+
+dash.draw('oendSel', (sel) => {
+  const d = dash.data('panel');
+  const P = pcb.params();
+  const qs = d.status === 'ok' ? pcb.quarters(d.data).slice().reverse() : [];
+  sel.replaceChildren(new Option(qs.length ? `最新一季（${qs[0]}）` : '最新一季', ''), ...qs.slice(1).map((q) => new Option(q, q)));
+  sel.value = qs.slice(1).includes(P.oend) ? P.oend : '';
+  sel.onchange = () => dash.setParams({ oend: sel.value });
+});
+dash.draw('ovPeriod', (el) => {
+  const s = dash.data('ttmstats');
+  pcb.skeleton(el, s.status);
+  const r = s.status === 'ok' && s.data && s.data[0];
+  el.textContent = r ? r.period : '—';
+});
+
+const ttmStat = (name, source, field, fmt) => dash.draw(name, (el) => {
+  const s = dash.data(source);
+  pcb.skeleton(el, s.status);
+  const r = s.status === 'ok' && s.data && s.data[0];
+  el.textContent = r ? fmt(r[field]) : '—';
+});
+ttmStat('ovCount', 'ovcount', 'companies', pcb.num);
+ttmStat('ovScope', 'ttmstats', 'companies', pcb.num);
+</script>
+
+<script>
+// 競爭力總覽
+dash.draw('ovScatter', (el) => {
+  const d = dash.data('ttm');
+  const P = pcb.params();
+  pcb.skeleton(el, d.status);
+  if (d.status === 'loading') { el.replaceChildren(); return; }
+  if (d.status === 'error') { pcb.message(el, '資料沒有載入成功。'); return; }
+  if (d.status !== 'ok') { el.textContent = '—'; return; }
+  const X = pcb.OV[P.ox], Y = pcb.OV[P.oy];
+  const ok = (r, k, log) => pcb.isNum(r[k]) && (!log || r[k] > 0);
+  const rows = d.data.filter((r) => pcb.inScope(P, r) && ok(r, P.ox, X.log) && ok(r, P.oy, Y.log));
+  if (!rows.length) { pcb.message(el, '這個範圍沒有兩項指標都有資料的公司。'); return; }
+
+  const width = el.clientWidth || 600;
+  const height = Math.max(320, Math.min(460, width * 0.6));
+  const regions = [...new Set(rows.map((r) => r.region))].sort(pcb.sortBy(pcb.REGION_ORDER));
+  const legend = document.createElement('div'); legend.className = 'pcb-legend';
+  regions.forEach((g) => legend.appendChild(pcb.key(pcb.regionColor(g), g)));
+  const svg = d3.create('svg').attr('height', height).attr('role', 'img')
+    .attr('aria-label', `散布圖：${rows.length} 家公司的${X.label}與${Y.label}，圓點大小為市值`);
+  el.replaceChildren(legend, svg.node());
+  const tip = pcb.tip(el);
+
+  const dom = (k, log) => {
+    const v = rows.map((r) => r[k]).sort((a, b) => a - b);
+    if (log) return [v[0] * 0.8, v[v.length - 1] * 1.25];
+    const lo = d3.quantileSorted(v, 0.02), hi = d3.quantileSorted(v, 0.98);
+    const pad = (hi - lo) * 0.08 || 1;
+    return [lo >= 0 ? Math.max(0, lo - pad) : lo - pad, hi + pad];
+  };
+  // 對數軸的刻度：只取 1、2、5 乘 10 的次方，數量不超過 max
+  const logTicks = ([a, b], max) => {
+    const out = (mults) => { const t = []; for (let e = Math.floor(Math.log10(a)); e <= Math.ceil(Math.log10(b)); e++) for (const k of mults) { const v = k * 10 ** e; if (v >= a && v <= b) t.push(v); } return t; };
+    for (const mults of [[1, 2, 5], [1, 3], [1]]) { const t = out(mults); if (t.length <= max) return t; }
+    const t = out([1]); const step = Math.ceil(t.length / max); return t.filter((v, i) => i % step === 0);
+  };
+  const fmtAxis = (o) => (v) => (o.log ? pcb.short(v) : d3.format('~g')(v) + (o.unit === '%' ? '%' : ''));
+  // 圓點大小先算好，座標範圍往內縮一個最大半徑，圓點就不會超出座標軸
+  const mc = rows.map((r) => r.mcap).filter((v) => pcb.isNum(v) && v > 0);
+  const rmax = Math.max(10, Math.min(28, width / 28));
+  const rScale = d3.scaleSqrt().domain([0, d3.max(mc) || 1]).range([3, rmax]);
+  const rad = (r) => (pcb.isNum(r.mcap) && r.mcap > 0 ? rScale(r.mcap) : 3);
+  const top = 18, bottom = height - 36;
+  const y = (Y.log ? d3.scaleLog() : d3.scaleLinear()).domain(dom(P.oy, Y.log)).range([bottom - rmax, top + rmax]).clamp(true);
+  if (!Y.log) y.nice();
+  const m = pcb.measure(svg);
+  const ml = Math.ceil(d3.max((Y.log ? logTicks(y.domain(), 6) : y.ticks(5)).map(fmtAxis(Y)), m.w)) + 12;
+  m.done();
+  const mr = 12;
+  const x = (X.log ? d3.scaleLog() : d3.scaleLinear()).domain(dom(P.ox, X.log)).range([ml + rmax, width - mr - rmax]).clamp(true);
+  if (!X.log) x.nice();
+  const nx = Math.max(3, Math.floor((width - ml) / 90));
+  const yTicks = Y.log ? logTicks(y.domain(), Math.max(2, Math.floor((height - 46) / 28))) : y.ticks(5);
+  const xTicks = X.log ? logTicks(x.domain(), nx) : x.ticks(nx);
+  svg.append('g').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).tickValues(yTicks).tickFormat(fmtAxis(Y)).tickSize(0)).call((g) => g.select('.domain').remove());
+  svg.append('g').attr('transform', `translate(0,${bottom})`).call(d3.axisBottom(x).tickValues(xTicks).tickFormat(fmtAxis(X)).tickSize(4)).call((g) => g.select('.domain').remove());
+  svg.append('rect').attr('x', ml).attr('y', top).attr('width', width - ml - mr).attr('height', bottom - top).style('fill', 'none').style('stroke', 'var(--cds-chart-axis)');
+  svg.append('g').attr('class', 'pcb-grid').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).tickValues(yTicks).tickSize(-(width - ml - mr)).tickFormat(''));
+  svg.append('g').attr('class', 'pcb-grid').attr('transform', `translate(0,${bottom})`).call(d3.axisBottom(x).tickValues(xTicks).tickSize(-(bottom - top)).tickFormat(''));
+  svg.append('text').attr('class', 'pcb-lbl').attr('x', width - mr).attr('y', height - 4).attr('text-anchor', 'end').text(X.label + (X.log ? '（對數）' : ''));
+  svg.append('text').attr('class', 'pcb-lbl').attr('x', ml).attr('y', 11).text('↑ ' + Y.label + (Y.log ? '（對數）' : ''));
+
+  const med = (k) => d3.median(rows, (r) => r[k]);
+  const mx = med(P.ox), my = med(P.oy);
+  svg.append('line').attr('x1', x(mx)).attr('x2', x(mx)).attr('y1', top).attr('y2', bottom).style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '4 4');
+  svg.append('line').attr('x1', ml).attr('x2', width - mr).attr('y1', y(my)).attr('y2', y(my)).style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '4 4');
+
+  const ordered = rows.slice().sort((a, b) => rad(b) - rad(a));
+  svg.append('g').selectAll('circle').data(ordered).join('circle')
+    .attr('cx', (r) => x(r[P.ox])).attr('cy', (r) => y(r[P.oy])).attr('r', rad)
+    .style('fill', (r) => pcb.regionColor(r.region)).style('fill-opacity', (r) => (P.company && r.company !== P.company ? 0.35 : 0.7))
+    .style('stroke', (r) => (r.company === P.company ? 'var(--color-fg)' : 'var(--color-panel)')).style('stroke-width', (r) => (r.company === P.company ? 2 : 1))
+    .style('cursor', 'pointer')
+    .on('pointermove', (event, r) => {
+      pcb.showTip(el, tip, `${r.company}（${r.region}，${pcb.typeName(r.type)}）`, [
+        [X.label, X.log ? pcb.f1(r[P.ox]) : d3.format(',.2f')(r[P.ox]) + X.unit], [Y.label, Y.log ? pcb.f1(r[P.oy]) : d3.format(',.2f')(r[P.oy]) + Y.unit],
+        ['季底市值（百萬美元）', pcb.f1(r.mcap)], ['單季營收（百萬美元）', pcb.f1(r.rev)],
+      ], event);
+    })
+    .on('pointerleave', () => { tip.hidden = true; })
+    .on('click', (event, r) => pcb.openCompany(r.company));
+
+  // 不在圖上標公司名稱，統一用游標提示看名稱與數字
+});
+
+dash.draw('ovTypes', (el) => {
+  const d = dash.data('typemed');
+  const P = pcb.params();
+  pcb.skeleton(el, d.status);
+  if (d.status === 'loading') { el.replaceChildren(); return; }
+  if (d.status === 'error') { pcb.message(el, '資料沒有載入成功。'); return; }
+  if (d.status !== 'ok') { el.textContent = '—'; return; }
+  const rows = (d.data || []).filter((r) => pcb.isNum(r.om) || pcb.isNum(r.gm)).sort((a, b) => pcb.sortBy(pcb.TYPE_ORDER)(a.type, b.type));
+  if (!rows.length) { pcb.message(el, '這個地區在所選季度沒有獲利資料。'); return; }
+  const series = [['gm', '毛利率', dash.colors[0]], ['om', '營益率', dash.colors[1] || dash.colors[0]], ['nm', '淨利率', dash.colors[2] || dash.colors[0]]];
+  const width = el.clientWidth || 600;
+  const rowH = 28;
+  const height = rows.length * rowH + 30;
+  const legend = document.createElement('div'); legend.className = 'pcb-legend';
+  series.forEach(([, label, c]) => legend.appendChild(pcb.key(c, label)));
+  const svg = d3.create('svg').attr('height', height).attr('role', 'img').attr('aria-label', `各類別單季毛利率、營益率、淨利率中位數，共 ${rows.length} 個類別`);
+  el.replaceChildren(legend, svg.node());
+  const tip = pcb.tip(el);
+  const m = pcb.measure(svg);
+  const ml = Math.ceil(d3.max(rows, (r) => m.w(`${pcb.typeName(r.type)}（${r.companies}）`))) + 12;
+  const valW = Math.ceil(m.w('營益率 -00.0%')) + 8;
+  m.done();
+  const vals = rows.flatMap((r) => series.map(([k]) => r[k])).filter(pcb.isNum);
+  const x = d3.scaleLinear().domain([Math.min(0, d3.min(vals)), d3.max(vals)]).nice().range([ml, width - valW]);
+  const y = d3.scaleBand().domain(rows.map((r) => r.type)).range([4, height - 26]).padding(0.3);
+  svg.append('g').attr('class', 'pcb-grid').attr('transform', `translate(0,${height - 26})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor((width - ml) / 80))).tickSize(-(height - 30)).tickFormat(''));
+  svg.append('g').attr('transform', `translate(0,${height - 26})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor((width - ml) / 80))).tickFormat((v) => v + '%').tickSizeOuter(0));
+  if (x.domain()[0] < 0) svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 0).attr('y2', height - 26).style('stroke', 'var(--cds-chart-axis)');
+  const chosen = (t) => P.type !== '' && pcb.typeOk(P.type, t);
+  svg.append('g').selectAll('text').data(rows).join('text')
+    .attr('class', (r) => (chosen(r.type) ? 'pcb-lbl-strong' : 'pcb-lbl')).style('font-weight', (r) => (chosen(r.type) ? 600 : null))
+    .attr('x', 0).attr('y', (r) => y(r.type) + y.bandwidth() / 2).attr('dy', '0.35em').text((r) => `${pcb.typeName(r.type)}（${r.companies}）`);
+  const g = svg.append('g');
+  g.selectAll('line').data(rows).join('line')
+    .attr('x1', (r) => x(d3.min(series, ([k]) => r[k]) ?? 0)).attr('x2', (r) => x(d3.max(series, ([k]) => r[k]) ?? 0))
+    .attr('y1', (r) => y(r.type) + y.bandwidth() / 2).attr('y2', (r) => y(r.type) + y.bandwidth() / 2).style('stroke', 'var(--cds-chart-muted)').style('stroke-width', 2);
+  for (const [k, , c] of series) {
+    g.append('g').selectAll('circle').data(rows.filter((r) => pcb.isNum(r[k]))).join('circle')
+      .attr('cx', (r) => x(r[k])).attr('cy', (r) => y(r.type) + y.bandwidth() / 2).attr('r', 5).style('fill', c);
+  }
+  svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'pcb-lbl')
+    .attr('x', width).attr('text-anchor', 'end').attr('y', (r) => y(r.type) + y.bandwidth() / 2).attr('dy', '0.35em').text((r) => `營益率 ${pcb.pctu(r.om)}`);
+  svg.append('rect').attr('x', 0).attr('y', 0).attr('width', width).attr('height', height - 26).style('fill', 'transparent')
+    .on('pointermove', (event) => {
+      const [, my] = d3.pointer(event);
+      const r = rows.find((row) => my >= y(row.type) - (y.step() * y.paddingInner()) / 2 && my < y(row.type) + y.bandwidth() + (y.step() * y.paddingInner()) / 2);
+      if (!r) { tip.hidden = true; return; }
+      pcb.showTip(el, tip, `${pcb.typeName(r.type)}（${r.companies} 家）`, series.map(([k, label, c]) => [label, pcb.pctu(r[k]), c]), event);
+    })
+    .on('pointerleave', () => { tip.hidden = true; });
+});
+
+dash.draw('ovRows', (tbody) => {
+  const d = dash.data('ttm');
+  const P = pcb.params();
+  if (d.status !== 'ok') { tbody.replaceChildren(); return; }
+  const rows = d.data.filter((r) => pcb.inScope(P, r));
+  const k = P.osort, dir = P.odir === 'asc' ? 1 : -1;
+  rows.sort((a, b) => {
+    const va = a[k], vb = b[k];
+    if (typeof va === 'string' || typeof vb === 'string') return dir * String(va ?? '').localeCompare(String(vb ?? ''), 'zh-Hant');
+    if (!pcb.isNum(va) && !pcb.isNum(vb)) return 0;
+    if (!pcb.isNum(va)) return 1;
+    if (!pcb.isNum(vb)) return -1;
+    return dir * (va - vb);
+  });
+  const better = { rev: 1, gm: 1, om: 1, nm: 1, mcap: 1, roe: 1, inv: -1 };
+  const ranks = {};
+  for (const key of Object.keys(better)) {
+    const v = rows.map((r) => r[key]).filter(pcb.isNum).sort((a, b) => a - b);
+    ranks[key] = v.length >= 8 ? [d3.quantileSorted(v, 0.25), d3.quantileSorted(v, 0.75)] : null;
+  }
+  const heat = (key, v) => {
+    if (!ranks[key] || !pcb.isNum(v)) return null;
+    const [lo, hi] = ranks[key];
+    const good = better[key] > 0 ? v >= hi : v <= lo;
+    const bad = better[key] > 0 ? v <= lo : v >= hi;
+    return good ? 'color-mix(in srgb, var(--color-ok) 16%, transparent)' : bad ? 'color-mix(in srgb, var(--color-bad) 14%, transparent)' : null;
+  };
+  const p = (v) => (pcb.isNum(v) ? d3.format('.1f')(v) + '%' : '—');
+  const x = (v) => (pcb.isNum(v) ? d3.format(',.1f')(v) : '—');
+  pcb.fill(tbody, rows, (r) => [
+    [r.company, true], [r.region, true], [pcb.typeName(r.type), true],
+    [x(r.rev), false, null, heat('rev', r.rev)], [p(r.gm), false, null, heat('gm', r.gm)], [p(r.om), false, null, heat('om', r.om)], [p(r.nm), false, null, heat('nm', r.nm)],
+    [x(r.mcap), false, null, heat('mcap', r.mcap)], [x(r.pe)], [pcb.f2(r.ps)], [p(r.roe), false, null, heat('roe', r.roe)], [p(r.rnd)], [x(r.inv), false, null, heat('inv', r.inv)],
+  ], (r) => pcb.openCompany(r.company));
+});
+</script>
+
+<script>
+// 歷年走勢：選單
+dash.draw('companySel', (sel) => {
+  const d = dash.data('panel');
+  const P = pcb.params();
+  const seen = new Map();
+  if (d.status === 'ok') for (const r of d.data) if (pcb.inScope(P, r) && !seen.has(r.company)) seen.set(r.company, r.code);
+  const names = [...seen.keys()].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+  if (P.company && !seen.has(P.company)) names.unshift(P.company);
+  const overall = `⭐ ${P.region || '全部地區'} ${pcb.typeLabel(P.type)}整體`;
+  sel.replaceChildren(new Option(overall, ''), ...names.map((n) => new Option(seen.get(n) ? `${n}（${seen.get(n)}）` : n, n)));
+  sel.value = P.company;
+  sel.onchange = () => dash.setParams({ company: sel.value });
+});
+
+dash.draw('compareAdd', (sel) => {
+  const d = dash.data('panel');
+  const P = pcb.params();
+  const byRegion = new Map();
+  if (d.status === 'ok') for (const r of d.data) { if (!byRegion.has(r.region)) byRegion.set(r.region, new Set()); byRegion.get(r.region).add(r.company); }
+  const groups = [...byRegion.keys()].sort(pcb.sortBy(pcb.REGION_ORDER)).map((reg) => {
+    const g = document.createElement('optgroup'); g.label = reg;
+    [...byRegion.get(reg)].sort((a, b) => a.localeCompare(b, 'zh-Hant')).forEach((c) => { const o = new Option(c, c); o.disabled = P.compare.includes(c) || c === P.company; g.appendChild(o); });
+    return g;
+  });
+  sel.replaceChildren(new Option(P.compare.length >= 5 ? '已達 5 家上限' : '＋ 選擇公司', ''), ...groups);
+  sel.value = '';
+  sel.disabled = P.compare.length >= 5;
+  sel.onchange = () => { if (sel.value) dash.setParams({ compare: [...P.compare, sel.value].slice(0, 5) }); };
+});
+
+dash.draw('compareChips', (el) => {
+  const P = pcb.params();
+  el.replaceChildren(...P.compare.map((c) => {
+    const chip = document.createElement('span'); chip.className = 'pcb-chip';
+    const t = document.createElement('span'); t.textContent = c;
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = '✕'; b.setAttribute('aria-label', '移除 ' + c);
+    b.addEventListener('click', () => dash.setParams({ compare: P.compare.filter((x) => x !== c) }));
+    chip.append(t, b); return chip;
+  }));
+});
+
+// 歷年走勢：卡片
+const lastTrend = () => {
+  const t = dash.data('trend');
+  return { t, row: t.status === 'ok' && t.data && t.data.length ? t.data[t.data.length - 1] : null };
+};
+dash.draw('kpiVal', (el) => {
+  const { t, row } = lastTrend();
+  pcb.skeleton(el, t.status);
+  if (!row) { el.textContent = '—'; delete el.dataset.where; return; }
+  el.dataset.where = 'quarter=' + row.quarter;
+  el.textContent = pcb.val(row.value, row.unit);
+});
+dash.draw('kpiValSub', (el) => {
+  const { t, row } = lastTrend();
+  pcb.skeleton(el, t.status);
+  const P = pcb.params();
+  el.textContent = row ? `${row.quarter} · ${pcb.METRICS[P.tm].label}${row.unit && row.unit !== '%' && row.unit !== '天' ? ' · ' + row.unit : ''}` : '—';
+});
+for (const [name, field] of [['kpiQoq', 'qoq'], ['kpiYoy', 'yoy']]) {
+  dash.draw(name, (el) => {
+    const { t, row } = lastTrend();
+    pcb.skeleton(el, t.status);
+    if (!row) { el.textContent = '—'; delete el.dataset.where; return; }
+    el.dataset.where = 'quarter=' + row.quarter;
+    el.textContent = pcb.chg(row[field], row.chg);
+    pcb.tone(el, row[field], pcb.params().tm === 'inv');
+  });
+}
+for (const name of ['kpiChgNote', 'kpiChgNote2']) {
+  dash.draw(name, (el) => {
+    const { row } = lastTrend();
+    el.textContent = !row ? '—' : row.chg === 'pct' ? '成長率' : row.chg === 'pp' ? '百分點變動' : '天數變動（越少越好）';
+  });
+}
+dash.draw('kpiN', (el) => {
+  const { t, row } = lastTrend();
+  pcb.skeleton(el, t.status);
+  if (!row) { el.textContent = '—'; delete el.dataset.where; return; }
+  el.dataset.where = 'quarter=' + row.quarter;
+  el.textContent = pcb.num(row.companies);
+});
+dash.draw('trendTitle', (el) => {
+  const P = pcb.params();
+  const kind = pcb.METRICS[P.tm].kind;
+  const who = P.company || `${P.region || '全部地區'} ${pcb.typeLabel(P.type)}`;
+  const how = P.company ? '' : kind === 'sum' ? '（加總）' : kind === 'ratio' ? '（加總後相除）' : kind === 'med' ? '（公司中位數）' : '';
+  el.textContent = `${who}：${pcb.METRICS[P.tm].label}${how}`;
+});
+dash.draw('tableUnit', (el) => { const { row } = lastTrend(); el.textContent = row ? row.unit || '—' : '—'; });
+
+// 歷年走勢：主圖與縮圖
+dash.draw('trendChart', (el) => {
+  const P = pcb.params();
+  const t = dash.data('trend');
+  const all = dash.data('panel');
+  pcb.skeleton(el, t.status);
+  if (t.status === 'loading') { el.replaceChildren(); return; }
+  if (t.status === 'error' || all.status === 'error') { pcb.message(el, '資料沒有載入成功。'); return; }
+  if (t.status !== 'ok' || all.status !== 'ok') { el.textContent = '—'; return; }
+  const full = t.data || [];
+  if (P.tm === 'eps' && !P.company) { pcb.message(el, 'EPS 是每股數字、各公司幣別不同，只能看單一公司。請在上方選一家公司。'); return; }
+  if (!full.length) { pcb.message(el, '這個範圍沒有這項指標的資料。'); return; }
+  const kind = pcb.METRICS[P.tm].kind;
+  const bars = kind === 'sum' || kind === 'one';
+  const allQs = pcb.quarters(all.data);
+  const [i0, i1] = pcb.span(allQs, P);
+  const qs = allQs.slice(i0, i1 + 1);
+  const inSpan = new Set(qs);
+  const rows = full.filter((r) => inSpan.has(r.quarter));
+  const unit = full[full.length - 1].unit;
+  const barColor = dash.colors[0], lineColor = dash.colors[1] || dash.colors[0];
+  const width = el.clientWidth || 600;
+  const height = Math.max(260, Math.min(360, width * 0.45));
+  const showGrowth = bars;
+
+  const legend = document.createElement('div'); legend.className = 'pcb-legend';
+  legend.appendChild(pcb.key(barColor, `${pcb.METRICS[P.tm].label}${showGrowth ? '（左軸' : '（'}${unit ? '，' + unit : ''}）`, !bars));
+  if (showGrowth) legend.appendChild(pcb.key(lineColor, '年增率（右軸）', true));
+  const svg = d3.create('svg').attr('height', height).attr('role', 'img')
+    .attr('aria-label', `${P.company || P.region || '全部地區'}各季${pcb.METRICS[P.tm].label}，${qs[0]} 至 ${qs[qs.length - 1]}`);
+  const rangeLabel = document.createElement('div'); rangeLabel.className = 'pcb-rangelabel';
+  const ov = d3.create('svg').attr('class', 'pcb-noprint').attr('height', 86).attr('role', 'img').attr('aria-label', '全期間縮圖，可拖曳調整期間');
+  el.replaceChildren(legend, svg.node(), rangeLabel, ov.node());
+  const tip = pcb.tip(el);
+
+  const vals = rows.map((r) => r.value);
+  const lo = d3.min(vals) ?? 0, hi = d3.max(vals) ?? 1;
+  const y = d3.scaleLinear().domain(bars || kind === 'med' ? [Math.min(0, lo), Math.max(0, hi)] : [Math.min(0, lo), hi]).nice().range([height - 28, 8]);
+  const yoys = rows.map((r) => r.yoy).filter(pcb.isNum);
+  const yr = d3.scaleLinear().domain(yoys.length ? [Math.min(0, d3.min(yoys)), Math.max(0, d3.max(yoys))] : [-10, 10]).nice().range([height - 28, 8]);
+  const fmtY = (v) => (unit === '%' ? v + '%' : unit === '天' ? v : Math.abs(v) >= 1000 ? pcb.short(v) : d3.format('~g')(v));
+  const m = pcb.measure(svg);
+  const ml = Math.ceil(d3.max(y.ticks(5).map(fmtY), m.w)) + 10;
+  const mr = showGrowth ? Math.ceil(d3.max(yr.ticks(5).map((v) => v + '%'), m.w)) + 10 : 12;
+  m.done();
+  const x = d3.scaleBand().domain(qs).range([ml, width - mr]).padding(0.2);
+  const cx = (q) => x(q) + x.bandwidth() / 2;
+  const ticks = pcb.axisTicks(qs, width - ml - mr);
+  svg.append('g').attr('class', 'pcb-grid').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(width - ml - mr)).tickFormat(''));
+  svg.append('g').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(fmtY).tickSizeOuter(0));
+  if (showGrowth) svg.append('g').attr('transform', `translate(${width - mr},0)`).call(d3.axisRight(yr).ticks(5).tickFormat((v) => v + '%').tickSizeOuter(0));
+  svg.append('g').attr('transform', `translate(0,${height - 28})`).call(d3.axisBottom(x).tickValues(ticks.values).tickFormat(ticks.fmt).tickSizeOuter(0));
+  if (y.domain()[0] < 0) svg.append('line').attr('x1', ml).attr('x2', width - mr).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-axis)');
+  const contiguous = (pts) => (r, i) => i === 0 || qs.indexOf(r.quarter) - qs.indexOf(pts[i - 1].quarter) === 1;
+  if (bars) {
+    svg.append('g').selectAll('rect').data(rows).join('rect')
+      .attr('x', (r) => x(r.quarter)).attr('width', x.bandwidth())
+      .attr('y', (r) => y(Math.max(0, r.value))).attr('height', (r) => Math.abs(y(r.value) - y(0)))
+      .style('fill', (r) => (r.value < 0 ? 'var(--cds-chart-status-critical)' : barColor));
+    const wy = rows.filter((r) => pcb.isNum(r.yoy));
+    svg.append('path').datum(wy).attr('d', d3.line().defined(contiguous(wy)).x((r) => cx(r.quarter)).y((r) => yr(r.yoy))).style('fill', 'none').style('stroke', lineColor).style('stroke-width', 2);
+    svg.append('g').selectAll('circle').data(wy).join('circle').attr('cx', (r) => cx(r.quarter)).attr('cy', (r) => yr(r.yoy)).attr('r', qs.length > 48 ? 2 : 2.5).style('fill', lineColor);
+  } else {
+    svg.append('path').datum(rows).attr('d', d3.line().defined(contiguous(rows)).x((r) => cx(r.quarter)).y((r) => y(r.value))).style('fill', 'none').style('stroke', barColor).style('stroke-width', 2);
+    svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => cx(r.quarter)).attr('cy', (r) => y(r.value)).attr('r', qs.length > 48 ? 2 : 3).style('fill', barColor);
+  }
+  const hover = svg.append('rect').style('fill', 'var(--cds-chart-muted)').style('opacity', 0.25).attr('visibility', 'hidden');
+  const byQ = new Map(rows.map((r) => [r.quarter, r]));
+  svg.append('rect').attr('x', ml).attr('width', width - ml - mr).attr('height', height - 28).style('fill', 'transparent')
+    .on('pointermove', (event) => {
+      const [mx] = d3.pointer(event);
+      const q = qs[Math.max(0, Math.min(qs.length - 1, Math.floor((mx - ml) / x.step())))];
+      const r = byQ.get(q);
+      if (!r) { tip.hidden = true; hover.attr('visibility', 'hidden'); return; }
+      hover.attr('visibility', 'visible').attr('x', x(q) - (x.step() * x.paddingInner()) / 2).attr('width', x.step()).attr('y', 8).attr('height', height - 36);
+      const lines = [[pcb.METRICS[P.tm].label, `${pcb.val(r.value, r.unit)}${r.unit && r.unit !== '%' && r.unit !== '天' ? ' ' + r.unit : ''}`, barColor], ['較上季', pcb.chg(r.qoq, r.chg)], ['較去年同季', pcb.chg(r.yoy, r.chg), showGrowth ? lineColor : null]];
+      if (!P.company) lines.push(['家數', pcb.num(r.companies)]);
+      pcb.showTip(el, tip, q, lines, event);
+    })
+    .on('pointerleave', () => { tip.hidden = true; hover.attr('visibility', 'hidden'); });
+
+  // 縮圖
+  const ovH = 62;
+  const x2 = d3.scaleBand().domain(allQs).range([ml, width - mr]).paddingInner(0.15).paddingOuter(0);
+  const fv = full.map((r) => r.value);
+  const y2 = d3.scaleLinear().domain([Math.min(0, d3.min(fv)), Math.max(0, d3.max(fv))]).range([ovH, 6]);
+  ov.append('rect').attr('x', ml).attr('width', width - ml - mr).attr('height', ovH).style('fill', 'var(--color-bg)').style('stroke', 'var(--color-border-line)');
+  const inAll = full.filter((r) => x2(r.quarter) !== undefined);
+  if (bars) {
+    ov.append('g').selectAll('rect').data(inAll).join('rect').attr('x', (r) => x2(r.quarter)).attr('width', x2.bandwidth())
+      .attr('y', (r) => y2(Math.max(0, r.value))).attr('height', (r) => Math.abs(y2(r.value) - y2(0))).style('fill', barColor).style('opacity', 0.55);
+  } else {
+    ov.append('path').datum(inAll).attr('d', d3.line().x((r) => x2(r.quarter) + x2.bandwidth() / 2).y((r) => y2(r.value))).style('fill', 'none').style('stroke', barColor).style('opacity', 0.7);
+  }
+  ov.append('g').attr('transform', `translate(0,${ovH})`).call(d3.axisBottom(x2).tickValues(pcb.yearTicks(allQs, width - ml - mr)).tickFormat((q) => q.slice(0, 4)).tickSizeOuter(0));
+  const toIdx = (px, end) => Math.max(0, Math.min(allQs.length - 1, end ? Math.round((px - ml) / x2.step()) - 1 : Math.round((px - ml) / x2.step())));
+  const spanOf = (sel) => { const a = toIdx(sel[0], false); return [a, Math.max(a, toIdx(sel[1], true))]; };
+  const setLabel = (a, b) => { rangeLabel.textContent = `期間：${allQs[a]} – ${allQs[b]}（共 ${b - a + 1} 季）`; };
+  setLabel(i0, i1);
+  const brush = d3.brushX().extent([[ml, 0], [width - mr, ovH]])
+    .on('brush', (e) => { if (e.selection) setLabel(...spanOf(e.selection)); })
+    .on('end', (e) => {
+      if (!e.sourceEvent) return;
+      if (!e.selection) { dash.setParams({ from: allQs[0], to: allQs[allQs.length - 1] }); return; }
+      const [a, b] = spanOf(e.selection); dash.setParams({ from: allQs[a], to: allQs[b] });
+    });
+  const g = ov.append('g').attr('class', 'pcb-brush').call(brush);
+  g.call(brush.move, [x2(allQs[i0]), Math.min(width - mr, x2(allQs[i1]) + x2.step())]);
+});
+
+// 跨公司比較
+dash.draw('compareChart', (el) => {
+  const P = pcb.params();
+  const d = dash.data('comparelines');
+  const all = dash.data('panel');
+  pcb.skeleton(el, d.status);
+  if (d.status === 'loading') { el.replaceChildren(); return; }
+  if (d.status === 'error' || all.status === 'error') { pcb.message(el, '資料沒有載入成功。'); return; }
+  if (d.status !== 'ok' || all.status !== 'ok') { el.textContent = '—'; return; }
+  const kind = pcb.METRICS[P.tm].kind;
+  const field = kind === 'ratio' || kind === 'med' ? 'value' : P.cmp;
+  const isPct = field === 'yoy' || kind === 'ratio' || kind === 'med' && P.tm !== 'inv';
+  const allQs = pcb.quarters(all.data);
+  const [i0, i1] = pcb.span(allQs, P);
+  const qs = allQs.slice(i0, i1 + 1);
+  const inSpan = new Set(qs);
+  const rows = (d.data || []).filter((r) => inSpan.has(r.quarter) && pcb.isNum(r[field]));
+  if (!rows.length) { pcb.message(el, P.tm === 'eps' && !P.company && !P.compare.length ? 'EPS 只能比較單一公司：請選一家公司或加入比較公司。' : '所選期間沒有可比較的資料。'); return; }
+  const series = [...new Set((d.data || []).map((r) => r.series))];
+  const color = (s) => dash.colors[series.indexOf(s) % dash.colors.length];
+  const width = el.clientWidth || 600;
+  const height = Math.max(240, Math.min(320, width * 0.42));
+  const unitWord = field === 'yoy' ? '年增率' : kind === 'sum' ? '百萬美元' : P.tm === 'inv' ? '天' : P.tm === 'eps' ? '各公司原幣' : '%';
+  const fmtAxis = (v) => (field === 'yoy' || isPct ? v + '%' : Math.abs(v) >= 1000 ? pcb.short(v) : d3.format('~g')(v));
+  const fmtVal = (v) => (field === 'yoy' ? pcb.pct(v) : kind === 'sum' ? `${pcb.f1(v)} 百萬美元` : P.tm === 'inv' ? pcb.days(v) : P.tm === 'eps' ? pcb.f2(v) : pcb.pctu(v));
+  const legend = document.createElement('div'); legend.className = 'pcb-legend';
+  series.forEach((s) => legend.appendChild(pcb.key(color(s), s, true)));
+  const svg = d3.create('svg').attr('height', height).attr('role', 'img').attr('aria-label', `${pcb.METRICS[P.tm].label}（${unitWord}）折線圖：${series.join('、')}`);
+  el.replaceChildren(legend, svg.node());
+  const tip = pcb.tip(el);
+  const ext = d3.extent(rows, (r) => r[field]);
+  const y = d3.scaleLinear().domain([Math.min(0, ext[0]), Math.max(0, ext[1])]).nice().range([height - 28, 8]);
+  const m = pcb.measure(svg);
+  const ml = Math.ceil(d3.max(y.ticks(5).map(fmtAxis), m.w)) + 10;
+  m.done();
+  const mr = 16;
+  const x = d3.scalePoint().domain(qs).range([ml, width - mr]).padding(0.5);
+  const ticks = pcb.axisTicks(qs, width - ml - mr);
+  svg.append('g').attr('class', 'pcb-grid').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(width - ml - mr)).tickFormat(''));
+  svg.append('g').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(fmtAxis).tickSizeOuter(0));
+  svg.append('g').attr('transform', `translate(0,${height - 28})`).call(d3.axisBottom(x).tickValues(ticks.values).tickFormat(ticks.fmt).tickSizeOuter(0));
+  if (y.domain()[0] < 0) svg.append('line').attr('x1', ml).attr('x2', width - mr).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-reference)');
+  const bys = d3.group(rows, (r) => r.series);
+  for (const s of series) {
+    const pts = (bys.get(s) || []).slice().sort((a, b) => (a.quarter < b.quarter ? -1 : 1));
+    if (!pts.length) continue;
+    svg.append('path').datum(pts).attr('d', d3.line().defined((r, i) => i === 0 || qs.indexOf(r.quarter) - qs.indexOf(pts[i - 1].quarter) === 1).x((r) => x(r.quarter)).y((r) => y(r[field])))
+      .style('fill', 'none').style('stroke', color(s)).style('stroke-width', 2);
+    if (pts.length === 1) svg.append('circle').attr('cx', x(pts[0].quarter)).attr('cy', y(pts[0][field])).attr('r', 3).style('fill', color(s));
+  }
+  const guide = svg.append('line').attr('y1', 8).attr('y2', height - 28).style('stroke', 'var(--cds-chart-axis)').attr('visibility', 'hidden');
+  const look = new Map(rows.map((r) => [r.series + '|' + r.quarter, r[field]]));
+  svg.append('rect').attr('x', ml).attr('width', width - ml - mr).attr('height', height - 28).style('fill', 'transparent')
+    .on('pointermove', (event) => {
+      const [mx] = d3.pointer(event);
+      const q = qs[Math.max(0, Math.min(qs.length - 1, Math.round((mx - x(qs[0])) / x.step())))];
+      const lines = series.filter((s) => look.has(s + '|' + q)).map((s) => [s, fmtVal(look.get(s + '|' + q)), color(s)]);
+      if (!lines.length) { tip.hidden = true; guide.attr('visibility', 'hidden'); return; }
+      guide.attr('visibility', 'visible').attr('x1', x(q)).attr('x2', x(q));
+      pcb.showTip(el, tip, `${q} ${field === 'yoy' ? '年增率' : pcb.METRICS[P.tm].label}`, lines, event);
+    })
+    .on('pointerleave', () => { tip.hidden = true; guide.attr('visibility', 'hidden'); });
+});
+
+dash.draw('trendRows', (tbody) => {
+  const t = dash.data('trend');
+  if (t.status !== 'ok') { tbody.replaceChildren(); return; }
+  const inv = pcb.params().tm === 'inv';
+  tbody.replaceChildren(...t.data.slice().reverse().map((r) => {
+    const tr = document.createElement('tr');
+    for (const [text, left, tv] of [[r.quarter, true], [pcb.val(r.value, r.unit)], [pcb.chg(r.qoq, r.chg), false, r.qoq], [pcb.chg(r.yoy, r.chg), false, r.yoy], [pcb.num(r.companies)]]) {
+      const td = document.createElement('td'); td.textContent = text;
+      if (left) td.className = 'pcb-l';
+      if (pcb.isNum(tv)) pcb.tone(td, tv, inv);
+      tr.appendChild(td);
+    }
+    return tr;
+  }));
+});
+</script>
+
+<script>
+// 公司檔案
+dash.draw('profileSel', (sel) => {
+  const d = dash.data('panel');
+  const P = pcb.params();
+  const seen = new Map();
+  if (d.status === 'ok') for (const r of d.data) if (pcb.inScope(P, r) && !seen.has(r.company)) seen.set(r.company, r.code);
+  const names = [...seen.keys()].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+  if (P.company && !seen.has(P.company)) names.unshift(P.company);
+  sel.replaceChildren(new Option('所選範圍內最新一季營收最大者', ''), ...names.map((n) => new Option(seen.get(n) ? `${n}（${seen.get(n)}）` : n, n)));
+  sel.value = P.company;
+  sel.onchange = () => dash.setParams({ company: sel.value });
+});
+
+const profFirst = () => { const d = dash.data('profile'); return { d, r: d.status === 'ok' && d.data && d.data.length ? d.data[d.data.length - 1] : null }; };
+dash.draw('profName', (el) => {
+  const { d, r } = profFirst();
+  pcb.skeleton(el, d.status);
+  if (d.status === 'ok' && !r) { el.textContent = '這個範圍沒有公司'; return; }
+  el.textContent = r ? r.company : '—';
+});
+dash.draw('profMeta', (el) => {
+  const { r } = profFirst();
+  el.textContent = r ? `代號 ${r.code} · ${r.region} · ${pcb.typeName(r.type)}` : '—';
+});
+dash.draw('profPeriod', (el) => {
+  const d = dash.data('profilettm');
+  pcb.skeleton(el, d.status);
+  el.textContent = d.status === 'ok' && d.data.length ? d.data[0].period || '—' : '—';
+});
+
+const TTM_FMT = { rev: pcb.f1, mcap: pcb.f1, pe: pcb.f1, gm: pcb.pctu, om: pcb.pctu, nm: pcb.pctu, roe: pcb.pctu, rnd: pcb.pctu };
+for (const k of Object.keys(TTM_FMT)) {
+  dash.draw('pt-' + k, (el) => {
+    const d = dash.data('profilettm');
+    pcb.skeleton(el, d.status);
+    const r = d.status === 'ok' ? d.data.find((x) => x.metric === k) : null;
+    el.textContent = r ? TTM_FMT[k](r.value) : '—';
+  });
+  dash.draw('ptr-' + k, (el) => {
+    const d = dash.data('profilettm');
+    const r = d.status === 'ok' ? d.data.find((x) => x.metric === k) : null;
+    if (!r) { el.textContent = d.status === 'ok' && !d.data.length ? '競爭力總覽不納入這家公司，或所選季度沒有營收資料' : '—'; return; }
+    el.textContent = pcb.isNum(r.rank) ? `同類別第 ${r.rank}／${r.n} 名 · 中位數 ${TTM_FMT[k](r.median)}` : `沒有資料 · 同類別中位數 ${TTM_FMT[k](r.median)}`;
+  });
+}
+
+const MINI = ['rev', 'gm', 'om', 'nm', 'roe', 'rnd', 'inv', 'eps', 'mcap'];
+const MINI_LABEL = { rev: '營收', gm: '毛利率', om: '營益率', nm: '淨利率', roe: 'ROE', rnd: '研發費用率', inv: '存貨週轉天數', eps: 'EPS', mcap: '季底市值' };
+const miniRows = (k) => {
+  const d = dash.data('profile');
+  const all = dash.data('panel');
+  if (d.status !== 'ok' || all.status !== 'ok') return { d, rows: [], qs: [] };
+  const allQs = pcb.quarters(all.data);
+  const [i0, i1] = pcb.span(allQs, pcb.params());
+  const qs = allQs.slice(i0, i1 + 1);
+  const inSpan = new Set(qs);
+  return { d, rows: d.data.filter((r) => r.metric === k && inSpan.has(r.quarter)), qs };
+};
+for (const k of MINI) {
+  dash.draw('pmv-' + k, (el) => {
+    const { d, rows } = miniRows(k);
+    pcb.skeleton(el, d.status);
+    const r = rows[rows.length - 1];
+    if (!r) { el.textContent = '—'; delete el.dataset.where; return; }
+    el.dataset.where = `metric=${k}&quarter=${r.quarter}`;
+    el.textContent = pcb.val(r.value, r.unit);
+  });
+  dash.draw('pmu-' + k, (el) => {
+    const { rows } = miniRows(k);
+    const r = rows[rows.length - 1];
+    if (!r) { el.textContent = '期間內沒有資料'; return; }
+    const unit = r.unit === '%' || r.unit === '天' ? '' : ` · ${r.unit}`;
+    el.textContent = `${r.quarter}${unit}${pcb.isNum(r.peer) ? ` · 同類別中位數 ${pcb.val(r.peer, r.unit)}` : ''}`;
+  });
+  dash.draw('pmc-' + k, (el) => {
+    const { d, rows, qs } = miniRows(k);
+    pcb.skeleton(el, d.status);
+    if (d.status === 'loading') { el.replaceChildren(); return; }
+    if (d.status === 'error') { pcb.message(el, '資料沒有載入成功。'); return; }
+    if (d.status !== 'ok') { el.textContent = '—'; return; }
+    if (!rows.length) { pcb.message(el, '期間內沒有資料。'); return; }
+    const bars = k === 'rev' || k === 'mcap';
+    const unit = rows[0].unit;
+    const width = el.clientWidth || 280;
+    const height = 140;
+    const svg = d3.create('svg').attr('height', height).attr('role', 'img').attr('aria-label', `${rows[0].company} 各季${MINI_LABEL[k]}，${qs[0]} 至 ${qs[qs.length - 1]}`);
+    el.replaceChildren(svg.node());
+    const tip = pcb.tip(el);
+    const vals = rows.flatMap((r) => [r.value, r.peer]).filter(pcb.isNum);
+    const y = d3.scaleLinear().domain([Math.min(0, d3.min(vals)), Math.max(0, d3.max(vals))]).nice().range([height - 20, 6]);
+    const fmtY = (v) => (unit === '%' ? v + '%' : Math.abs(v) >= 1000 ? pcb.short(v) : d3.format('~g')(v));
+    const m = pcb.measure(svg);
+    const ml = Math.ceil(d3.max(y.ticks(3).map(fmtY), m.w)) + 8;
+    m.done();
+    const x = d3.scaleBand().domain(qs).range([ml, width - 4]).padding(0.2);
+    const cx = (q) => x(q) + x.bandwidth() / 2;
+    svg.append('g').attr('class', 'pcb-grid').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).ticks(3).tickSize(-(width - ml - 4)).tickFormat(''));
+    svg.append('g').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).ticks(3).tickFormat(fmtY).tickSizeOuter(0));
+    const yt = qs.filter((q) => q.endsWith('Q1'));
+    const step = Math.max(1, Math.ceil((yt.length * 40) / Math.max(1, width - ml)));
+    svg.append('g').attr('transform', `translate(0,${height - 20})`).call(d3.axisBottom(x).tickValues(yt.filter((q, i) => (yt.length - 1 - i) % step === 0)).tickFormat((q) => "'" + q.slice(2, 4)).tickSizeOuter(0));
+    if (y.domain()[0] < 0) svg.append('line').attr('x1', ml).attr('x2', width - 4).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-axis)');
+    const contiguous = (pts) => (r, i) => i === 0 || qs.indexOf(r.quarter) - qs.indexOf(pts[i - 1].quarter) === 1;
+    if (bars) {
+      svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', (r) => x(r.quarter)).attr('width', x.bandwidth())
+        .attr('y', (r) => y(Math.max(0, r.value))).attr('height', (r) => Math.abs(y(r.value) - y(0))).style('fill', dash.colors[0]);
+    } else {
+      const peer = rows.filter((r) => pcb.isNum(r.peer));
+      if (peer.length) svg.append('path').datum(peer).attr('d', d3.line().defined(contiguous(peer)).x((r) => cx(r.quarter)).y((r) => y(r.peer)))
+        .style('fill', 'none').style('stroke', 'var(--color-fg-muted)').style('stroke-width', 1.5).style('stroke-dasharray', '4 3');
+      svg.append('path').datum(rows).attr('d', d3.line().defined(contiguous(rows)).x((r) => cx(r.quarter)).y((r) => y(r.value)))
+        .style('fill', 'none').style('stroke', dash.colors[0]).style('stroke-width', 2);
+    }
+    const byQ = new Map(rows.map((r) => [r.quarter, r]));
+    const guide = svg.append('line').attr('y1', 6).attr('y2', height - 20).style('stroke', 'var(--cds-chart-axis)').attr('visibility', 'hidden');
+    svg.append('rect').attr('x', ml).attr('width', width - ml - 4).attr('height', height - 20).style('fill', 'transparent')
+      .on('pointermove', (event) => {
+        const [mx] = d3.pointer(event);
+        const q = qs[Math.max(0, Math.min(qs.length - 1, Math.floor((mx - ml) / x.step())))];
+        const r = byQ.get(q);
+        if (!r) { tip.hidden = true; guide.attr('visibility', 'hidden'); return; }
+        guide.attr('visibility', 'visible').attr('x1', cx(q)).attr('x2', cx(q));
+        const lines = [[r.company, pcb.val(r.value, r.unit) + (r.unit === '%' || r.unit === '天' ? '' : ' ' + r.unit), dash.colors[0]]];
+        if (pcb.isNum(r.peer)) lines.push(['同類別中位數', pcb.val(r.peer, r.unit)]);
+        pcb.showTip(el, tip, q, lines, event);
+      })
+      .on('pointerleave', () => { tip.hidden = true; guide.attr('visibility', 'hidden'); });
+  });
+}
+</script>
+
+<script>
+// 單季比較、年度比較
+const RANK_NAME = { yoy: '營收年增率', qoq: '營收季增率', revUsd: '營收（百萬美元）', rev: '營收（原幣）', gm: '毛利率', om: '營益率', nm: '淨利率', roe: 'ROE', rnd: '研發費用率', inv: '存貨週轉天數', eps: 'EPS（原幣）', mcapUsd: '季底市值（百萬美元）' };
+const rankFmt = (m) => (m === 'yoy' || m === 'qoq' ? pcb.pct : m === 'revUsd' || m === 'mcapUsd' ? pcb.f1 : m === 'rev' ? pcb.short : m === 'inv' ? pcb.days : m === 'eps' ? pcb.f2 : pcb.pctu);
+const rankings = [
+  { key: 'peer', source: 'peers', stats: 'peerstats', metric: 'metric', all: 'all', label: () => '', withQoq: true },
+  { key: 'annual', source: 'annual', stats: 'annualstats', metric: 'ametric', all: 'aall', label: (P) => (P.year === 'ttm' ? '最新四季' : '全年'), withQoq: false },
+];
+const sortedRows = (cfg) => {
+  const P = pcb.params();
+  const m = P[cfg.metric];
+  const d = dash.data(cfg.source);
+  const rows = d.status === 'ok' ? d.data.slice() : [];
+  rows.sort((a, b) => (!pcb.isNum(a[m]) ? 1 : !pcb.isNum(b[m]) ? -1 : b[m] - a[m]));
+  return { d, rows, P, m, showAll: P[cfg.all] };
+};
+
+dash.draw('quarterSel', (sel) => {
+  const d = dash.data('panel');
+  const P = pcb.params();
+  const qs = d.status === 'ok' ? pcb.quarters(d.data).slice().reverse() : [];
+  sel.replaceChildren(new Option('最新一季', ''), ...qs.map((q) => new Option(q, q)));
+  sel.value = qs.includes(P.quarter) ? P.quarter : '';
+  sel.onchange = () => dash.setParams({ quarter: sel.value });
+});
+
+dash.draw('yearSel', (sel) => {
+  const d = dash.data('panel');
+  const P = pcb.params();
+  const all = d.status === 'ok' ? pcb.quarters(d.data) : [];
+  const years = [...new Set(all.filter((q) => q.endsWith('Q4')).map((q) => q.slice(0, 4)))].reverse();
+  const end = all[all.length - 1];
+  sel.replaceChildren(new Option('最近完整年度', ''), new Option(end ? `最新四季加總（${pcb.shift(end, 3)}–${end}）` : '最新四季加總', 'ttm'), ...years.map((y) => new Option(y + ' 年', y)));
+  sel.value = P.year === 'ttm' || years.includes(String(P.year)) ? String(P.year) : '';
+  sel.onchange = () => dash.setParams({ year: sel.value });
+});
+
+for (const cfg of rankings) {
+  dash.draw(cfg.key + 'ChartTitle', (el) => {
+    const P = pcb.params();
+    el.textContent = `${cfg.label(P)}${RANK_NAME[P[cfg.metric]]}排名 · ${P.region || '全部地區'} · ${pcb.typeLabel(P.type)}${P[cfg.all] ? '' : '（前 20 名）'}`;
+  });
+  const ids = cfg.key === 'peer' ? ['peerQ', 'peerN', 'peerMed', 'peerUp', 'peerOm'] : ['annualY', 'annualN', 'annualMed', 'annualUp', 'annualOm'];
+  const fields = [['period', (v) => v || '—'], ['companies', pcb.num], ['medianYoy', pcb.pct, true], ['growing', pcb.num], ['medianOm', pcb.pctu]];
+  ids.forEach((id, i) => dash.draw(id, (el) => {
+    const s = dash.data(cfg.stats);
+    pcb.skeleton(el, s.status);
+    const r = s.status === 'ok' && s.data && s.data[0];
+    el.textContent = r ? fields[i][1](r[fields[i][0]]) : '—';
+    if (r && fields[i][2]) pcb.tone(el, r[fields[i][0]]);
+  }));
+
+  dash.draw(cfg.key + 'Chart', (el) => {
+    const { d, rows: sorted, P, m, showAll } = sortedRows(cfg);
+    pcb.skeleton(el, d.status);
+    if (d.status === 'loading') { el.replaceChildren(); return; }
+    if (d.status === 'error') { pcb.message(el, '資料沒有載入成功。'); return; }
+    if (d.status !== 'ok') { el.textContent = '—'; return; }
+    if ((m === 'rev' || m === 'eps') && P.region === '') { pcb.message(el, '各地區幣別不同，原幣數字無法直接比較。請改用美元或比率排序，或選擇一個地區。'); return; }
+    const rows = sorted.filter((r) => pcb.isNum(r[m])).slice(0, showAll ? undefined : 20);
+    if (!rows.length) { pcb.message(el, '這個範圍沒有可比較的資料。'); return; }
+    const width = el.clientWidth || 600;
+    const height = rows.length * 24 + 32;
+    const signed = ['yoy', 'qoq', 'gm', 'om', 'nm', 'roe'].includes(m);
+    const fmt = rankFmt(m);
+    const svg = d3.create('svg').attr('height', height).attr('role', 'img').attr('aria-label', `${rows[0].period} 各公司${RANK_NAME[m]}橫條圖，共 ${rows.length} 家`);
+    el.replaceChildren(svg.node());
+    const tip = pcb.tip(el);
+    const mm = pcb.measure(svg);
+    const ml = Math.min(width * 0.4, Math.ceil(d3.max(rows, (r) => mm.w(r.company))) + 12);
+    const valW = Math.ceil(d3.max(rows, (r) => mm.w(fmt(r[m])))) + 8;
+    mm.done();
+    const vals = rows.map((r) => r[m]);
+    const lo = Math.min(0, d3.min(vals)), hi = Math.max(0, d3.max(vals));
+    const x = d3.scaleLinear().domain([lo, hi]).nice().range([ml + (lo < 0 ? valW : 0), width - valW]);
+    const y = d3.scaleBand().domain(rows.map((r) => r.company)).range([4, height - 28]).padding(0.25);
+    const nt = Math.max(2, Math.floor((width - ml) / 90));
+    const axisFmt = signed || m === 'rnd' ? (v) => v + '%' : pcb.short;
+    svg.append('g').attr('class', 'pcb-grid').attr('transform', `translate(0,${height - 28})`).call(d3.axisBottom(x).ticks(nt).tickSize(-(height - 32)).tickFormat(''));
+    svg.append('g').attr('transform', `translate(0,${height - 28})`).call(d3.axisBottom(x).ticks(nt).tickFormat(axisFmt).tickSizeOuter(0));
+    svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y2', height - 28).style('stroke', 'var(--cds-chart-axis)');
+    svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'pcb-lbl')
+      .attr('y', (r) => y(r.company) + y.bandwidth() / 2).attr('dy', '0.35em').text((r) => r.company)
+      .each(function () { const t = d3.select(this); let s = t.text(); while (this.getComputedTextLength() > ml - 12 && s.length > 1) { s = s.slice(0, -1); t.text(s + '…'); } });
+    const fill = (v) => (!signed ? dash.colors[0] : v >= 0 ? 'var(--color-ok)' : 'var(--color-bad)');
+    svg.append('g').selectAll('rect').data(rows).join('rect')
+      .attr('x', (r) => x(Math.min(0, r[m]))).attr('width', (r) => Math.abs(x(r[m]) - x(0))).attr('y', (r) => y(r.company)).attr('height', y.bandwidth())
+      .style('fill', (r) => fill(r[m])).style('cursor', 'pointer')
+      .on('pointermove', (event, r) => {
+        const lines = [['期間', r.period], ['營收', `${pcb.num(r.rev)} ${r.unit}`], ['美元', `${pcb.f1(r.revUsd)} 百萬美元`], ['季底市值', `${pcb.f1(r.mcapUsd)} 百萬美元`]];
+        if (cfg.withQoq) lines.push(['季增率', pcb.pct(r.qoq)]);
+        lines.push(['年增率', pcb.pct(r.yoy)], ['毛利率', pcb.pctu(r.gm)], ['營益率', pcb.pctu(r.om)], ['淨利率', pcb.pctu(r.nm)]);
+        if (cfg.withQoq) lines.push(['ROE', pcb.pctu(r.roe)], ['研發費用率', pcb.pctu(r.rnd)], ['存貨天數', pcb.days(r.inv)], ['EPS', `${pcb.f2(r.eps)} ${r.epsUnit || ''}`]);
+        pcb.showTip(el, tip, `${r.company}（${r.region}，${pcb.typeName(r.type)}）`, lines, event);
+      })
+      .on('pointerleave', () => { tip.hidden = true; })
+      .on('click', (event, r) => pcb.openCompany(r.company));
+    svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'pcb-lbl')
+      .attr('x', (r) => (r[m] >= 0 ? x(r[m]) + 4 : x(r[m]) - 4)).attr('text-anchor', (r) => (r[m] >= 0 ? 'start' : 'end'))
+      .attr('y', (r) => y(r.company) + y.bandwidth() / 2).attr('dy', '0.35em').text((r) => fmt(r[m]));
+  });
+
+  dash.draw(cfg.key + 'Rows', (tbody) => {
+    const { d, rows, P } = sortedRows(cfg);
+    if (d.status !== 'ok') { tbody.replaceChildren(); return; }
+    // 年度明細：依按下的欄位排序；沒按時照排序依據
+    if (cfg.key === 'annual' && P.asort) {
+      const k = P.asort, dir = P.adir === 'asc' ? 1 : -1;
+      const text = ['company', 'region', 'type', 'unit'].includes(k);
+      rows.sort((a, b) => {
+        if (text) return dir * String(a[k] ?? '').localeCompare(String(b[k] ?? ''), 'zh-Hant');
+        if (!pcb.isNum(a[k]) && !pcb.isNum(b[k])) return 0;
+        if (!pcb.isNum(a[k])) return 1;
+        if (!pcb.isNum(b[k])) return -1;
+        return dir * (a[k] - b[k]);
+      });
+    }
+    pcb.fill(tbody, rows, (r) => {
+      const cells = [[r.company, true], [r.region, true], [pcb.typeName(r.type), true], [pcb.num(r.rev)], [r.unit, true], [pcb.f1(r.revUsd)]];
+      if (cfg.withQoq) cells.push([pcb.pct(r.qoq), false, r.qoq]);
+      cells.push([pcb.pct(r.yoy), false, r.yoy], [pcb.pctu(r.gm)], [pcb.pctu(r.om), false, r.om], [pcb.pctu(r.nm)]);
+      if (cfg.withQoq) cells.push([pcb.pctu(r.roe)]);
+      cells.push([pcb.f1(r.mcapUsd)]);
+      return cells;
+    }, (r) => pcb.openCompany(r.company));
+  });
+}
+
+dash.draw('coverageRows', (tbody) => {
+  const d = dash.data('coverage');
+  if (d.status !== 'ok') { tbody.replaceChildren(); return; }
+  pcb.fill(tbody, d.data, (r) => [[r.region, true], [pcb.num(r.companies)], [pcb.num(r.gp)], [pcb.num(r.op)], [pcb.num(r.ni)], [pcb.num(r.eps)], [pcb.num(r.mcap)], [r.source, true]]);
+});
+</script>
+
+</div>
+</body>
+</html>
